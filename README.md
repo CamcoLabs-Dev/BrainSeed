@@ -90,6 +90,7 @@ Point `brainseed search` or your assistant at the same notes folder. BrainSeed r
 - [Architecture and design rationale](docs/architecture.md)
 - [Guided setup for assistants](docs/onboarding.md)
 - [Roadmap and acceptance criteria](ROADMAP.md)
+- [Pilot validation protocol](docs/pilot-validation.md)
 - [Third-party attribution](docs/third-party.md)
 - [Contributor instructions](AGENTS.md)
 

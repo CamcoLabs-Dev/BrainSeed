@@ -1,3 +1,4 @@
 include AGENTS.md CLAUDE.md ROADMAP.md
 include docs/*.md
 include examples/inventory.csv
+include examples/retrieval-baseline/*.md
