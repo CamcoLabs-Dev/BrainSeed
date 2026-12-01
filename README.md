@@ -23,6 +23,8 @@ brainseed doctor
 
 **Windows (PowerShell)**
 
+Check your Python version with `py -3 --version`. If Python is missing or older than 3.11, install a supported release and reopen PowerShell. [Download Python for Windows](https://www.python.org/downloads/windows/)
+
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install .
