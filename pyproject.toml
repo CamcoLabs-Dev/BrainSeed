@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brainseed"
+version = "0.1.0"
+description = "Local, model-agnostic retrieval for your second brain"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+brainseed = "brainseed.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Rcaramazana/BrainSeed"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
