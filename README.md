@@ -19,7 +19,7 @@ On Windows PowerShell, create the environment with `py -3 -m venv .venv` and act
 
 `brainseed doctor` searches a synthetic note in a temporary folder and checks the result and its citation. Success returns exit code `0` and JSON with `"status": "ok"` and `"check": "markdown_search"`. A failure returns a nonzero exit code and an explanation on stderr.
 
-For guided setup, give the [setup prompt] and the link to this repository to an assistant. The guide covers interviewing the user, verifying a first workflow, and checking whether connectors are needed.
+For guided setup, open this checkout as a local workspace in Codex or Claude Code, then paste the setup prompt into the session. The guide covers choosing a first workflow, verifying a result, and checking whether connectors are needed. [Open BrainSeed in an assistant](docs/connect-an-assistant.md) · [Setup prompt](docs/onboarding.md#copy-and-paste-prompt)
 
 ## Search your first note
 
@@ -72,5 +72,3 @@ Point `brainseed search` or your assistant at the same notes folder. BrainSeed r
 - [Contributor instructions](AGENTS.md)
 
 Run the checks after installing with `python -m unittest discover -s tests`. BrainSeed is licensed under the [MIT License](LICENSE).
-
-[setup prompt]: docs/onboarding.md#copy-and-paste-prompt

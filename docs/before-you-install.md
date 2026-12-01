@@ -18,5 +18,6 @@ Pick one thing you want BrainSeed to help you answer. A small example is enough 
 You can start with a sample and decide on connectors after you see your first result. Keep passwords and API keys in the secure authorization flow for the tool you eventually use.
 
 - [Install and verify](../README.md#install-and-verify)
+- [Open a local session in Codex or Claude Code](connect-an-assistant.md)
 - [Ask an assistant to guide the setup](onboarding.md#copy-and-paste-prompt)
 - [Try the inventory database example](structured-data.md#try-an-inventory-example)

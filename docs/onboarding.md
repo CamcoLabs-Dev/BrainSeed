@@ -2,6 +2,8 @@
 
 Use this guide when someone wants to install BrainSeed and make it useful for their own work. Work with one workflow and one verified result at a time.
 
+Start from a local session with this checkout as the working folder. [Open BrainSeed in Codex or Claude Code](connect-an-assistant.md)
+
 ## Copy-and-paste prompt
 
 ```text
