@@ -4,7 +4,7 @@ Use SQLite when one local workflow needs reliable filters, counts, or totals. Yo
 
 ## Try an inventory example
 
-Run these commands from the BrainSeed checkout with its virtual environment active.
+Run the commands for your system from the folder that contains `pyproject.toml`. On macOS or Linux, keep the virtual environment active after the README setup.
 
 ```sh
 workspace="$(mktemp -d)"
@@ -13,11 +13,15 @@ brainseed db import-csv "$workspace/inventory.sqlite3" inventory examples/invent
 brainseed db query "$workspace/inventory.sqlite3" 'SELECT sku, item, on_hand FROM inventory WHERE on_hand <= reorder_at ORDER BY sku'
 ```
 
-On Windows PowerShell, create a temporary folder with the following commands, then run the three `brainseed` commands above.
+On Windows PowerShell, use these commands.
 
 ```powershell
-$workspace = "$env:TEMP\brainseed-example-$(Get-Random)"
-New-Item -ItemType Directory -Path $workspace
+$workspace = Join-Path $env:TEMP ("brainseed-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $workspace | Out-Null
+$database = Join-Path $workspace 'inventory.sqlite3'
+.\.venv\Scripts\brainseed.exe db init $database
+.\.venv\Scripts\brainseed.exe db import-csv $database inventory examples/inventory.csv --integer on_hand --integer reorder_at
+.\.venv\Scripts\brainseed.exe db query $database 'SELECT sku, item, on_hand FROM inventory WHERE on_hand <= reorder_at ORDER BY sku'
 ```
 
 The result includes the database filename, column names and these rows in order.

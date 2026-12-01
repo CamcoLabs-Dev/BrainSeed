@@ -2,7 +2,7 @@
 
 For the guided setup, choose one assistant that can run commands in a local folder. Keep a local copy of this repository and start the assistant from its root, the folder that contains `README.md` and `AGENTS.md`. BrainSeed's `search`, `db`, and `doctor` commands also work directly in a terminal without a model account. [Before you install](before-you-install.md)
 
-To get a local copy, download and extract the source from GitHub or run `git clone https://github.com/Rcaramazana/BrainSeed.git`. [BrainSeed repository](https://github.com/Rcaramazana/BrainSeed)
+Download or clone the version you were given before opening it in the assistant. [Get the source](../README.md#get-the-source)
 
 ## Codex
 

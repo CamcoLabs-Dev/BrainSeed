@@ -4,9 +4,15 @@ BrainSeed is an open-source, model-agnostic framework for building a second brai
 
 Start with one question you want to answer and a small sample. [Before you install](docs/before-you-install.md)
 
+## Get the source
+
+On the GitHub page for the version you were given, select **Code → Download ZIP** and extract it. Open a terminal in the extracted folder that contains `pyproject.toml`. If you already cloned BrainSeed, open that folder and switch to the branch or tag you were given. [Download source from GitHub](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
+
 ## Install and verify
 
-Run these commands from the root of a BrainSeed checkout. You need Python 3.11 or newer.
+You need Python 3.11 or newer. Use the commands for your system from the folder that contains `pyproject.toml`.
+
+**macOS or Linux (Bash or Zsh)**
 
 ```sh
 python3 -m venv .venv
@@ -15,7 +21,13 @@ python -m pip install .
 brainseed doctor
 ```
 
-On Windows PowerShell, create the environment with `py -3 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`. Then run the same install and verification commands.
+**Windows (PowerShell)**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\brainseed.exe doctor
+```
 
 `brainseed doctor` searches a synthetic note in a temporary folder and checks the result and its citation. Success returns exit code `0` and JSON with `"status": "ok"` and `"check": "markdown_search"`. A failure returns a nonzero exit code and an explanation on stderr.
 
@@ -29,7 +41,15 @@ printf '# Release process\n\nRelease checklist: verify the backup.\n' > "$sample
 brainseed search "$sample_notes" 'release checklist'
 ```
 
-On Windows PowerShell, create `release-process.md` in your notes folder with a text editor and pass that folder to `brainseed search`.
+On Windows PowerShell, use this example from the same folder.
+
+```powershell
+$sampleNotes = Join-Path $env:TEMP ("brainseed-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $sampleNotes | Out-Null
+@('# Release process', '', 'Release checklist: verify the backup.') |
+    Set-Content -Path (Join-Path $sampleNotes 'release-process.md') -Encoding utf8
+.\.venv\Scripts\brainseed.exe search $sampleNotes 'release checklist'
+```
 
 The sample query produces this JSON output.
 
@@ -71,4 +91,4 @@ Point `brainseed search` or your assistant at the same notes folder. BrainSeed r
 - [Third-party attribution](docs/third-party.md)
 - [Contributor instructions](AGENTS.md)
 
-Run the checks after installing with `python -m unittest discover -s tests`. BrainSeed is licensed under the [MIT License](LICENSE).
+After installing, run the checks with `python -m unittest discover -s tests` in the active environment. On Windows PowerShell, use `.\.venv\Scripts\python.exe -m unittest discover -s tests`. BrainSeed is licensed under the [MIT License](LICENSE).
