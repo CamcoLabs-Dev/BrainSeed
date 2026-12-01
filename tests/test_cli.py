@@ -4,8 +4,38 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from brainseed.cli import main
+from brainseed.search import search
+
+
+class DoctorTests(unittest.TestCase):
+    def test_verifies_citation_and_cleans_up_fixture(self):
+        stdout = io.StringIO()
+        with patch("brainseed.cli.search", wraps=search) as run_search, redirect_stdout(stdout):
+            status = main(["doctor"])
+
+        self.assertEqual(status, 0)
+        self.assertEqual(json.loads(stdout.getvalue()), {
+            "status": "ok", "check": "markdown_search", "path": "sample.md", "line": 3,
+        })
+        root = run_search.call_args.args[0]
+        self.assertFalse(root.exists())
+
+    def test_unexpected_citation_fails_the_installation_check(self):
+        wrong_citation = {
+            "path": "sample.md", "line": 2, "excerpt": "Release checklist: verify the backup.",
+            "excerpt_truncated": False,
+        }
+        result = {"matches": [wrong_citation], "has_more": False}
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch("brainseed.cli.search", return_value=result):
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = main(["doctor"])
+
+        self.assertEqual((status, stdout.getvalue()), (1, ""))
+        self.assertIn("unexpected search result", stderr.getvalue())
 
 
 class SearchTests(unittest.TestCase):

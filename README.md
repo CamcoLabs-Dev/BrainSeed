@@ -2,7 +2,7 @@
 
 BrainSeed is an open-source, model-agnostic framework for building a second brain around files you own. This foundation lets you search local Markdown notes and retrieve short excerpts with a source path and line number. People can verify the result in any text editor, and tools can consume the same output as JSON.
 
-## Install and search
+## Install and verify
 
 Run these commands from the root of a BrainSeed checkout. You need Python 3.11 or newer.
 
@@ -10,12 +10,24 @@ Run these commands from the root of a BrainSeed checkout. You need Python 3.11 o
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
+brainseed doctor
+```
+
+On Windows PowerShell, create the environment with `py -3 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`. Then run the same install and verification commands.
+
+`brainseed doctor` searches a synthetic note in a temporary folder and checks the result and its citation. Success returns exit code `0` and JSON with `"status": "ok"` and `"check": "markdown_search"`. A failure returns a nonzero exit code and an explanation on stderr.
+
+For guided setup, give the [setup prompt] and the link to this repository to an assistant. The guide covers interviewing the user, verifying a first workflow, and checking whether connectors are needed.
+
+## Search your first note
+
+```sh
 sample_notes="$(mktemp -d)"
 printf '# Release process\n\nRelease checklist: verify the backup.\n' > "$sample_notes/release-process.md"
 brainseed search "$sample_notes" 'release checklist'
 ```
 
-On Windows PowerShell, use `py -3 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`. Create `release-process.md` in your notes folder with a text editor and pass that folder to `brainseed search`.
+On Windows PowerShell, create `release-process.md` in your notes folder with a text editor and pass that folder to `brainseed search`.
 
 The sample query produces this JSON output.
 
@@ -44,8 +56,11 @@ Search skips dot-prefixed files and directories and symbolic links within the se
 ## Project
 
 - [Architecture and design rationale](docs/architecture.md)
+- [Guided setup for assistants](docs/onboarding.md)
 - [Roadmap and acceptance criteria](ROADMAP.md)
 - [Third-party attribution](docs/third-party.md)
 - [Contributor instructions](AGENTS.md)
 
 Run the checks after installing with `python -m unittest discover -s tests`. BrainSeed is licensed under the [MIT License](LICENSE).
+
+[setup prompt]: docs/onboarding.md#copy-and-paste-prompt

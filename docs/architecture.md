@@ -27,4 +27,14 @@ Person or tool -> CLI -> local search -> user-selected Markdown folder
 
 ## How it can grow
 
-If measurements justify an index, keep it local, derived, and rebuildable from the files. If a workflow uses another system as its authoritative source, name that source in the workflow and have a separate adapter return provenance for its results. Add agent or model adapters outside `search.py` and pass them only context selected for the task. For a write capability, preview the destination and change, check that the source still matches the preview, and verify the resulting state after approval.
+If measurements justify a search index, keep it local, derived, and rebuildable from the files. Add agent or model adapters outside `search.py` and pass them only context selected for the task.
+
+### Structured records
+
+Markdown remains the source for narrative knowledge such as meeting notes and decisions. An opt-in relational module is proposed for workflows that need stable identifiers, dates, statuses, relationships, and reproducible totals. Start with one workflow. A local follow-up pilot could record a party, a due date, and an open or completed state, then answer which parties need a follow-up this week.
+
+Use SQLite for the initial local pilot. It runs without a database server and supports transactions. It allows one writer at a time per database file, which makes low-concurrency local use a good starting point. The current release stores notes in Markdown. [SQLite usage guidance](https://sqlite.org/whentouse.html)
+
+Choose one authoritative source per record type. When BrainSeed owns the records, store them in a user-selected database outside the code checkout and link to related notes by stable record ID where needed. Support a CSV export and verify backup and restore. When a CRM, spreadsheet, or accounting system owns the records, use a scoped read adapter with source identifiers and an as-of time for reports. [SQLite Backup API](https://sqlite.org/backup.html)
+
+For a write capability, preview the destination and change, check that the record still matches the preview, and verify the resulting state after approval. Keep module-specific schemas and migrations with the module.
