@@ -29,6 +29,8 @@ Use the README commands in the intended environment. Run `brainseed doctor` and 
 
 If the workflow uses notes, try the README sample first. Run one query against a dedicated notes folder the user has authorized for this workflow, then open the cited line and verify it. If the workflow needs structured records, run the synthetic inventory example first, then help the user choose a small CSV and verify one filter or aggregate against an expected result. Record the source and export date if the data came from another system. [SQLite walkthrough](structured-data.md)
 
+For users who prefer a visual workspace, open the same notes folder in their Markdown editor. Have them save one note manually and verify that BrainSeed finds the updated text. [Optional Obsidian setup](../README.md#work-with-notes-visually)
+
 ## 3. Explore connectors when a workflow needs them
 
 Inspect the tools, plugins, and connectors available to the current assistant. Verify current availability and required permissions in official documentation. If the task needs an external source, compare up to two ways to reach it, such as an existing connector or a bounded export. Compare supported operations, access scope, data destination, freshness, and setup effort. Recommend the option that can answer the agreed question with the least access.

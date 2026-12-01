@@ -57,6 +57,12 @@ Search skips dot-prefixed files and directories and symbolic links within the se
 
 For data with rows and columns, start with the [SQLite inventory example](docs/structured-data.md). It covers creating a database, importing a CSV into a new table, and running a read-only query. `brainseed doctor` verifies Markdown retrieval. The inventory example verifies the optional database workflow.
 
+## Work with notes visually
+
+Use any Markdown editor to browse, create, and edit notes. If you choose Obsidian, select **Open folder as vault**, choose your existing notes folder, and use **Search** to find notes manually. [Open an existing folder](https://obsidian.md/help/vault) · [Obsidian Search](https://obsidian.md/help/Plugins/Search)
+
+Point `brainseed search` or your assistant at the same notes folder. BrainSeed reads saved edits on the next search and skips the `.obsidian` settings folder. The shared files work without an Obsidian plugin. For structured records and reports, use the SQLite commands. [Structured data walkthrough](docs/structured-data.md)
+
 ## Project
 
 - [Architecture and design rationale](docs/architecture.md)

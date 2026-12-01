@@ -16,6 +16,8 @@ The local foundation includes an installation self-test, a copy-and-paste prompt
 
 Use three synthetic cases that cover an exact hit, a query with no matches, and more matches than the requested limit. Check expected paths and line numbers, the result count, and the `has_more` flag. Record UTF-8 bytes returned and elapsed time on a named test environment. Record onboarding time and friction without collecting the tester's notes. Use that baseline to decide whether better ranking or an index would help.
 
+Record how the tester adds, finds, and verifies an item, including whether they can do it with their preferred editor or assistant. If a recurring task still requires terminal work that blocks users, prototype a view for that task. For example, a local read-only inventory view could run one saved SQLite query. Accept it when a user gets the expected result without opening a terminal and the view matches the CLI output.
+
 Start the structured pilot once a user identifies a recurring workflow that needs reliable filters, relationships, or totals. Record which system owns the records before designing the workflow. If an existing system owns the records, use an authorized sample or dated export for initial evaluation.
 
 Before an external release, review the diff, verify the install instructions from a clean checkout, and check the distribution name if publishing to a package registry. Additional integrations and unattended actions need their own evidence and acceptance criteria.
