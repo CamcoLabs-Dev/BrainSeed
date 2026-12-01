@@ -5,7 +5,7 @@ Use this guide when someone wants to install BrainSeed and make it useful for th
 ## Copy-and-paste prompt
 
 ```text
-Help me set up BrainSeed from this checkout. Read its README and docs/onboarding.md.
+Help me set up BrainSeed from this checkout. Read its README and the before-you-install guide.
 Ask a few focused questions about the first workflow I want to improve, where
 the authoritative records live, and who can access them. Use answers I've
 already provided. Then install in an isolated environment, run brainseed doctor,
@@ -17,7 +17,7 @@ what worked, the command and evidence, and the next step for my workflow.
 
 ## 1. Find the first useful workflow
 
-Ask only for information the user has yet to provide.
+Use the [pre-install guide](before-you-install.md) to help the user choose a small sample and an expected answer. Ask only for information they have yet to provide.
 
 - What recurring question or task should BrainSeed make easier? Ask for one expected result, such as finding a supplier decision or listing overdue client follow-ups.
 - Where is the current source of truth and which fields or notes matter? Ask whether it is a local folder, spreadsheet, CRM, or another system.
@@ -27,7 +27,7 @@ Ask only for information the user has yet to provide.
 
 Use the README commands in the intended environment. Run `brainseed doctor` and verify exit code `0` and `"status": "ok"`. If you lack terminal access, give the commands for the user's platform and ask for the verification output. If the check fails, report the command and error and resolve the immediate dependency or environment issue before moving on.
 
-Try the README sample first. Run one query against a dedicated notes folder the user has authorized for this workflow. Open the cited line and check that it answers the expected question. Show the result and its citation with only the context the user needs. For a workflow that needs structured records, record the proposed source and one example query. The current CLI can verify Markdown retrieval.
+If the workflow uses notes, try the README sample first. Run one query against a dedicated notes folder the user has authorized for this workflow, then open the cited line and verify it. If the workflow needs structured records, run the synthetic inventory example first, then help the user choose a small CSV and verify one filter or aggregate against an expected result. Record the source and export date if the data came from another system. [SQLite walkthrough](structured-data.md)
 
 ## 3. Explore connectors when a workflow needs them
 

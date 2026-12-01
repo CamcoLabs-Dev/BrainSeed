@@ -1,6 +1,8 @@
 # BrainSeed
 
-BrainSeed is an open-source, model-agnostic framework for building a second brain around files you own. This foundation lets you search local Markdown notes and retrieve short excerpts with a source path and line number. People can verify the result in any text editor, and tools can consume the same output as JSON.
+BrainSeed is an open-source, model-agnostic framework for building a second brain around files you own. Search local Markdown notes for cited excerpts or use an optional local SQLite database for structured records. Both workflows return JSON that people and tools can verify against the source.
+
+Start with one question you want to answer and a small sample. [Before you install](docs/before-you-install.md)
 
 ## Install and verify
 
@@ -52,6 +54,8 @@ The sample query produces this JSON output.
 - Use a dedicated notes folder outside the BrainSeed checkout. Keep credentials out of your notes. Search runs locally without model accounts, network calls, or telemetry. Installing from source may download build tools.
 
 Search skips dot-prefixed files and directories and symbolic links within the selected folder. It returns up to five matches by default (`--limit` accepts 1–20) and up to 240 characters per excerpt. `has_more` indicates an omitted match and `excerpt_truncated` indicates an abbreviated line. Results follow a sorted directory traversal and source line order. A successful search can return an empty list. Input or read errors produce a nonzero exit code and an explanation on stderr.
+
+For data with rows and columns, start with the [SQLite inventory example](docs/structured-data.md). It covers creating a database, importing a CSV into a new table, and running a read-only query. `brainseed doctor` verifies Markdown retrieval. The inventory example verifies the optional database workflow.
 
 ## Project
 

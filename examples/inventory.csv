@@ -1,0 +1,4 @@
+sku,item,on_hand,reorder_at
+001,Paper,4,5
+002,Labels,18,10
+003,Tape,2,3
