@@ -55,6 +55,12 @@ Run the example command once per case, replacing the last query and limit with t
 
 **Recorded run, December 1, 2026.** On macOS 15.7.7 (arm64), Python 3.11.14, and commit `b67b654`, all three cases passed and all three returned matches were correct. The median elapsed times over five CLI invocations per case were 25.6, 28.4, and 27.0 ms. Setup through `doctor` took 2.85 seconds with a local build wheel. These timings describe the local environment. Useful-result time and perceived utility come from actual pilot sessions.
 
+## Technical validation of 0.2.0rc1
+
+On December 2, 2026, the review build at `4c9ae9f` passed all 19 installed tests on macOS 15.7.7 (arm64). All three Markdown cases passed with 3/3 correct returned citations and 179, 41, and 320 UTF-8 bytes. The SQLite demo returned the expected reorder list. A working database created with 0.1.0 kept the same bytes through upgrade, rollback and reinstall. A fresh Claude Code CLI session verified the cited Markdown line and the inventory total of 24 against the CSV. [Build evidence and reproduction](../release/verification.md)
+
+This was a technical run with synthetic data. Time to first useful result and independent first use still need a participant session using the form above. The Windows x64 ZIP passed archive and checksum checks. Native Windows execution, a fresh Codex CLI run, and authorized Slack, Gmail, Docs and Sheets reads remain pending.
+
 ## Use the evidence
 
 Keep feature development paused during the pilot. For each proposed improvement, record the observed task or friction, the current workaround, and a metric or check the change should improve. Re-run the same baseline and the observed case on the candidate build. Use independent reports or a reproducible blocker to prioritize work, and keep synthetic accuracy separate from usefulness in real work. Report how many sessions support a conclusion.
