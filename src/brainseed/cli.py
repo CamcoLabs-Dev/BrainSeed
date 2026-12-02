@@ -99,10 +99,16 @@ def main(argv: list[str] | None = None) -> int:
             if not query:
                 command.error("query must contain a non-whitespace character")
             result = search(args.directory.expanduser(), query, args.limit)
-        output = json.dumps(result, indent=2, allow_nan=False)
+        output = json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"brainseed: {error}", file=sys.stderr)
         return 1
 
     print(output)
     return 0
+
+
+def console_main() -> int:
+    """Use UTF-8 for CLI output, including when redirected."""
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    return main()

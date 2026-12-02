@@ -6,7 +6,7 @@ BrainSeed is maintained by Camco Labs and is available under the [MIT License](L
 
 ## Current status
 
-The 0.2.0rc1 foundation is a **review build**, not a validated beta release. It adds local setup for a working SQLite database and a separate inventory demo, offline package tooling, and shared skills for local data, Gmail, Google Drive, and Slack. Connector access depends on the assistant session and authorization; connected reads and fresh Codex CLI tests remain to be validated. A native Windows 11 run and an unaided first-use pilot are also pending. See the [roadmap](ROADMAP.md) and [verification record](release/verification.md).
+The 0.2.0rc2 foundation is a **review build**, not a validated beta release. It adds local setup for a working SQLite database and a separate inventory demo, offline package tooling, and shared skills for local data, Gmail, Google Drive, and Slack. Connector access depends on the assistant session and authorization; connected reads and fresh Codex CLI tests remain to be validated. A native Windows 11 run and an unaided first-use pilot are also pending. See the [roadmap](ROADMAP.md) and [verification record](release/verification.md).
 
 ## Install the review package
 
@@ -16,7 +16,7 @@ Run `brainseed setup` after a source install to check Markdown and SQLite and pr
 
 ## Get the source
 
-On the GitHub page for the version you were given, select **Code → Download ZIP** and extract it. Open a terminal in the extracted folder that contains `pyproject.toml`. If you already cloned BrainSeed, open that folder and switch to the branch or tag you were given. [Download source from GitHub](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
+On the [BrainSeed GitHub page](https://github.com/CamcoLabs-Dev/BrainSeed) for the version you were given, select **Code → Download ZIP** and extract it. Open a terminal in the extracted folder that contains `pyproject.toml`. If you already cloned BrainSeed, open that folder and switch to the branch or tag you were given. [Download source from GitHub](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
 
 ## Install and verify
 
@@ -65,7 +65,7 @@ New-Item -ItemType Directory -Path $sampleNotes | Out-Null
 .\.venv\Scripts\brainseed.exe search $sampleNotes 'release checklist'
 ```
 
-The sample query produces this JSON output.
+The CLI writes UTF-8 JSON, including when redirected. The sample query produces this output.
 
 ```json
 {

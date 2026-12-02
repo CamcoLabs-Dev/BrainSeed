@@ -11,3 +11,9 @@ The setup result lists separate paths for brainseed.sqlite3 and inventory-demo.s
 Open this extracted folder as a local project in Codex or Claude Code and start a fresh session. Ask it to use brainseed-local to find CAFÉ in examples/retrieval-baseline and verify the line. For the SQL case ask it to verify the demo's total stock against examples/inventory.csv. The CLI is .venv/bin/brainseed on macOS and .venv\Scripts\brainseed.exe on Windows. Run its --help for search, setup, doctor and db commands.
 
 Skills for Slack, Gmail and Google Drive use the host session's authorized tools. See [verification evidence](verification.md) for platform and connector coverage.
+
+## Instalación en español
+
+Elige el ZIP de tu plataforma y compara su SHA-256 con SHA256SUMS. Extrae la carpeta completa, incluidas .agents y .claude. Necesitas Python 3.11 o posterior con SQLite y venv. Abre una terminal en la carpeta BrainSeed extraída y ejecuta `sh install-macos.sh` en macOS o `.\install-windows.cmd` en PowerShell. Para elegir dónde guardar los datos, añade `--data-dir "ruta a datos"` con una carpeta fuera del proyecto.
+
+Comprueba que doctor devuelve `ok` y que la demo muestra Paper (001, 4) y Tape (003, 2). Puedes repetir el comando con la misma carpeta de datos. Si el instalador falla, revisa el mensaje de la terminal y corrige el requisito indicado antes de reintentar.

@@ -1,6 +1,6 @@
 # Roadmap
 
-**M1 pilot validation is active.** The 0.2.0rc1 artifacts for foundation items 1–3 are ready for review. The next checks are an unaided first-use session, a native Windows 11 x64 run, a fresh Codex CLI run, and authorized connector reads. [Pilot and technical evidence](docs/pilot-validation.md#technical-validation-of-020rc1) · [Implementation plan](docs/implementation-plan.md)
+**M1 pilot validation is active.** The 0.2.0rc2 artifacts for foundation items 1–3 are ready for review. The next checks are an unaided first-use session, a native Windows 11 x64 run, a fresh Codex CLI run, and authorized connector reads. [Pilot and technical evidence](docs/pilot-validation.md#technical-validation-of-020rc1) · [Implementation plan](docs/implementation-plan.md)
 
 ## Product goal
 

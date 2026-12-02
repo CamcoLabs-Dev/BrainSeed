@@ -31,3 +31,9 @@ Windows ZIP structure, checksum, fixtures, wheel and skill copies passed inspect
 ## Reproduce
 
 With Python 3.11+, pip and setuptools 77+ available in a build environment, run `python scripts/build_release.py` at the source root and then `python scripts/check_release.py` on each target. Outputs are in dist/. The check compares both ZIPs, installs the native one in a temporary accented path and runs the installed unittest suite. For a manual legacy round trip, install the 0.1.0 wheel into a temporary environment, initialize a database and import examples/inventory.csv. Record its hash, install the candidate, run setup with that directory, then reinstall the old wheel. At each step query SUM(on_hand) on the imported table and compare the file hash.
+
+## 0.2.0rc2 review
+
+On December 2, 2026, the Apple silicon ZIP passed clean installation, repeat installation, doctor, setup and all 20 installed tests. The three retrieval checks returned 175, 41 and 320 bytes and three verified citations. The CLI now emits accented text directly in UTF-8. The 0.1.0 → rc2 → 0.1.0 → rc2 round trip preserved the working database byte for byte and returned 24 units at every step.
+
+The package verifier uses ZIP member paths on both platforms and compares the bundled skills byte for byte with LF-normalized source files. The Windows Server CI check exercises the Windows launcher. The Windows 11 x64 desktop and trust prompts, fresh Codex CLI cases, authorized connector reads and unaided first use still require evidence before public beta distribution.
