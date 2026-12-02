@@ -4,6 +4,12 @@ BrainSeed is an open-source, model-agnostic framework for building a second brai
 
 Start with one question you want to answer and a small sample. [Before you install](docs/before-you-install.md)
 
+## Install the review package
+
+Choose the versioned Windows x64 or macOS Apple silicon ZIP, extract it to a folder you own and follow its README. Each ZIP includes an offline wheel installer and four project skills for Codex and Claude Code. [Package instructions](release/README.md) · [Verification and open checks](release/verification.md)
+
+Run `brainseed setup` after a source install to check Markdown and SQLite and prepare `~/BrainSeed-data/brainseed.sqlite3` alongside `inventory-demo.sqlite3`. Use `--data-dir PATH` to select another local directory outside the checkout. Compare the demo rows with [the inventory CSV](examples/inventory.csv). Repeat setup reuses valid databases.
+
 ## Get the source
 
 On the GitHub page for the version you were given, select **Code → Download ZIP** and extract it. Open a terminal in the extracted folder that contains `pyproject.toml`. If you already cloned BrainSeed, open that folder and switch to the branch or tag you were given. [Download source from GitHub](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)

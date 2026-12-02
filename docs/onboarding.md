@@ -8,7 +8,7 @@ Start from a local session with this checkout as the working folder. [Open Brain
 
 ```text
 Help me set up BrainSeed from this checkout. Read its README and the before-you-install guide.
-Follow the standard install steps in an isolated environment, run brainseed doctor,
+Follow the standard install steps in an isolated environment, run brainseed doctor and brainseed setup,
 and verify a cited result using the synthetic Markdown example. Then help me try
 one task with my own data if I ask. If the task uses local tables, show me the
 inventory example and how to create my working database and import a CSV.
@@ -18,7 +18,7 @@ this session. End with the commands that worked and how I can repeat the result.
 
 ## 1. Install and verify
 
-Use the README commands in the intended environment. Run `brainseed doctor` and verify exit code `0` and `"status": "ok"`. If you lack terminal access, give the commands for the user's platform and ask for the verification output. If the check fails, report the command and error and resolve the immediate dependency or environment issue before moving on. Run the synthetic Markdown example and verify the cited line.
+Use the README commands in the intended environment. Run `brainseed doctor` and verify exit code `0` and `"status": "ok"`. If you lack terminal access, give the commands for the user's platform and ask for the verification output. If the check fails, report the command and error and resolve the immediate dependency or environment issue before moving on. Run brainseed setup and check its working path and demo reorder list. Run the synthetic Markdown example and verify the cited line.
 
 ## 2. Find the first useful workflow
 
