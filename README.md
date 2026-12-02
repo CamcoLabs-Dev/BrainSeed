@@ -2,11 +2,15 @@
 
 BrainSeed is an open-source, model-agnostic framework for building a second brain around files you own. Search local Markdown notes for cited excerpts or use an optional local SQLite database for structured records. Both workflows return JSON that people and tools can verify against the source.
 
-Start with one question you want to answer and a small sample. [Before you install](docs/before-you-install.md)
+BrainSeed is maintained by Camco Labs and is available under the [MIT License](LICENSE). Start with one question you want to answer and a small sample. [Before you install](docs/before-you-install.md)
+
+## Current status
+
+The 0.2.0rc1 foundation is a **review build**, not a validated beta release. It adds local setup for a working SQLite database and a separate inventory demo, offline package tooling, and shared skills for local data, Gmail, Google Drive, and Slack. Connector access depends on the assistant session and authorization; connected reads and fresh Codex CLI tests remain to be validated. A native Windows 11 run and an unaided first-use pilot are also pending. See the [roadmap](ROADMAP.md) and [verification record](release/verification.md).
 
 ## Install the review package
 
-Choose the versioned Windows x64 or macOS Apple silicon ZIP, extract it to a folder you own and follow its README. Each ZIP includes an offline wheel installer and four project skills for Codex and Claude Code. [Package instructions](release/README.md) · [Verification and open checks](release/verification.md)
+Review packages can be built for Windows x64 and macOS Apple silicon using the [package instructions](release/README.md). When a ZIP has been provided, extract it to a folder you own and follow its README. Each ZIP includes an offline wheel installer and four project skills for Codex and Claude Code. [Package instructions](release/README.md) · [Verification and open checks](release/verification.md)
 
 Run `brainseed setup` after a source install to check Markdown and SQLite and prepare `~/BrainSeed-data/brainseed.sqlite3` alongside `inventory-demo.sqlite3`. Use `--data-dir PATH` to select another local directory outside the checkout. Compare the demo rows with [the inventory CSV](examples/inventory.csv). Repeat setup reuses valid databases.
 
