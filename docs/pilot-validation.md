@@ -29,7 +29,7 @@ One unmet task, how often it occurs, and the current workaround (or none):
 
 ## Reproduce the retrieval baseline
 
-Keep this repository copy open for the [synthetic Markdown fixture](../examples/retrieval-baseline/). Install the build being measured in a fresh virtual environment. For the recorded baseline, install from the [source ZIP pinned to `b67b654`](https://github.com/Rcaramazana/BrainSeed/archive/b67b65413f4a26380cf9bc7612bad1c7f44f890d.zip). The pinned build and the fixture can live in separate folders. Run from the protocol checkout and adjust the `.venv` paths if you installed the build elsewhere.
+Keep this repository copy open for the [synthetic Markdown fixture](../examples/retrieval-baseline/). Install the build being measured in a fresh virtual environment. For the recorded baseline, install from the [source ZIP pinned to `b67b654`](https://github.com/CamcoLabs-Dev/BrainSeed/archive/b67b65413f4a26380cf9bc7612bad1c7f44f890d.zip). The pinned build and the fixture can live in separate folders. Run from the protocol checkout and adjust the `.venv` paths if you installed the build elsewhere.
 
 For each case, compare the ordered `path` and `line` pairs with the table, read the cited lines to confirm the excerpts, and check `has_more`. A failed command or mismatched result fails the case. Report both the number of cases passed and **precision** as correct returned matches divided by returned matches across all three cases. The empty result is checked separately and adds zero matches to that calculation. Compare the byte counts against the same fixture and query limits on future builds.
 
@@ -38,6 +38,8 @@ For each case, compare the ordered `path` and `line` pairs with the table, read 
 | A | `CAFÉ`, `1` | `01-stock.md:3` | `false` | 179 |
 | B | `blueberry`, `2` | Empty result | `false` | 41 |
 | C | `reorder`, `2` | `01-stock.md:4`, `02-packing.md:3` | `true` | 320 |
+
+The table records the original build. Starting with 0.2.0rc2, case A returns 175 bytes because the CLI writes the accented character directly in UTF-8. Cases B and C keep their original sizes and all citations stay the same.
 
 Run the example command once per case, replacing the last query and limit with the values in the table. It prints the JSON and the UTF-8 byte count with line endings normalized. If you pass the output to an agent, send the JSON portion and record which case it came from.
 

@@ -5,6 +5,12 @@
 - Read the [README](README.md) and the relevant [roadmap](ROADMAP.md) or [architecture](docs/architecture.md) section. State the intended edit before changing files and keep each change reviewable.
 - Use the roadmap for current priorities. While it calls for pilot validation, keep feature development paused and use the [pilot protocol](docs/pilot-validation.md) to record evidence. Consult the [adoption plan](docs/adoption-plan.md) for proposals to evaluate against that evidence.
 
+## GitHub
+
+- The official public repository is https://github.com/CamcoLabs-Dev/BrainSeed.git. Check `git remote -v` and `git status --short` before changing a checkout; the official remote may be named `camco`. Preserve personal remotes and local changes.
+- Check `gh auth status` for the active `CamcoLabs-Dev` account. If another connected account is active, use `gh auth switch --user CamcoLabs-Dev`; if it is not connected, guide the user through `gh auth login` in their browser. Authentication is per machine.
+- If `gh auth status` reports an invalid token in a restricted environment, retry with authorized network access before concluding that login is needed. Never request credentials or codes.
+
 ## Core and workflows
 
 - Keep user-owned notes and databases local and outside the code checkout. Use synthetic fixtures and keep credentials and private content out of the repository and logs.

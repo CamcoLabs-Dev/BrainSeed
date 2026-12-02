@@ -26,7 +26,7 @@ def check_assets():
             for client in (".agents", ".claude"):
                 for name in ("local", "slack", "gmail", "drive"):
                     source = Path(f"skills/brainseed-{name}/SKILL.md")
-                    assert archive.read(f"BrainSeed/{client}/{source}") == (ROOT / source).read_bytes()
+                    assert archive.read(f"BrainSeed/{client}/{source.as_posix()}") == (ROOT / source).read_bytes()
 
 
 def run_native(parent):
@@ -64,7 +64,7 @@ def run_native(parent):
     report = json.loads(run(cli, "setup", "--data-dir", data))
     assert report["demo"]["rows"] == [["001", "Paper", 4], ["003", "Tape", 2]]
     samples = Path("examples/retrieval-baseline")
-    cases = [("CAFÉ", "1", 179, [("01-stock.md", 3)], False),
+    cases = [("CAFÉ", "1", 175, [("01-stock.md", 3)], False),
              ("blueberry", "2", 41, [], False),
              ("reorder", "2", 320, [("01-stock.md", 4), ("02-packing.md", 3)], True)]
     for query, limit, count, refs, more in cases:

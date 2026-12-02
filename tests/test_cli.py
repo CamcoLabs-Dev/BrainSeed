@@ -1,12 +1,13 @@
 import io
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from brainseed.cli import main
+from brainseed.cli import console_main, main
 from brainseed.search import search
 
 
@@ -73,6 +74,18 @@ class SearchTests(unittest.TestCase):
         status, stdout, stderr = self.run_search("release v1.0")
         self.assertEqual((status, stderr), (0, ""))
         self.assertEqual(json.loads(stdout), {"matches": [], "has_more": False})
+
+    def test_console_outputs_readable_utf8_through_a_non_utf8_stream(self):
+        self.write_note("menu.md", "# Menu\nCafé ☕\n")
+        argv = ["brainseed", "search", str(self.root), "café"]
+        with io.BytesIO() as raw, io.TextIOWrapper(raw, encoding="ascii") as stdout:
+            with patch.object(sys, "argv", argv), redirect_stdout(stdout):
+                self.assertEqual(console_main(), 0)
+            stdout.flush()
+            output = raw.getvalue()
+
+        self.assertIn("Café ☕".encode("utf-8"), output)
+        self.assertEqual(json.loads(output)["matches"][0]["excerpt"], "Café ☕")
 
     def test_limits_results_and_keeps_late_match_visible(self):
         self.write_note("b.md", "checkpoint\n")
