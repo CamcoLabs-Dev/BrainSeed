@@ -70,6 +70,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="brainseed", description="Work with local notes and records.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor", help="Verify the installation using a temporary sample note.")
+    setup_command = commands.add_parser("setup", help="Verify Markdown and prepare local working and demo databases.")
+    setup_command.add_argument("--data-dir", type=Path, default=Path.home() / "BrainSeed-data")
     _add_database_commands(commands.add_parser("db", help="Work with an optional local SQLite database."))
     command = commands.add_parser("search", help="Find a literal phrase in Markdown notes.")
     command.add_argument("directory", type=Path, help="Root directory of your notes.")
@@ -83,6 +85,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "doctor":
             result = _check_installation()
+        elif args.command == "setup":
+            try:
+                from .setup import setup
+            except ImportError as error:
+                raise RuntimeError("Setup requires a Python build with sqlite3 support.") from error
+            markdown = _check_installation()
+            result = {**setup(args.data_dir), "markdown": markdown}
         elif args.command == "db":
             result = _run_database_command(args)
         else:

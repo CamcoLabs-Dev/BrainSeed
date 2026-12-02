@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainseed"
-version = "0.1.0"
+version = "0.2.0rc1"
 description = "Local, model-agnostic retrieval for your second brain"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -21,3 +21,6 @@ Repository = "https://github.com/Rcaramazana/BrainSeed"
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
+
+[tool.setuptools.package-data]
+brainseed = ["inventory.csv"]
