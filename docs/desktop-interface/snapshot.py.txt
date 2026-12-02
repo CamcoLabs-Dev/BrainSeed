@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+"""Datos de sólo lectura para la app de escritorio del Second Brain.
+
+Uso (desde la raíz del repo):
+  python3 tools/brain-app/snapshot.py local     # tareas, fichas, semana, outputs, sync
+  python3 tools/brain-app/snapshot.py explee    # embudo carril A/B + saldo Explee
+  python3 tools/brain-app/snapshot.py clientes  # nuevos/recuperados de OGA Ganados + cruce con Explee
+  python3 tools/brain-app/snapshot.py pipeline  # pipeline OGA en vivo, sólo lectura
+  python3 tools/brain-app/snapshot.py find "q"  # búsqueda FTS vía brain-gateway
+  echo "q" | python3 tools/brain-app/snapshot.py find -   # la consulta llega por stdin
+  echo '{"file": "...", "line": 12, "text": "...", "nota": ""}' | python3 tools/brain-app/snapshot.py done -
+
+Imprime un JSON en stdout. Sólo `done` escribe: marca una tarea con [x] y ✅ fecha,
+anota el hecho en el Historial de la ficha y publica esa ruta con brain-publish.
+Nunca escribe en OGA ni Explee.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+HISTORY = Path.home() / ".local/state/example-vault/brain-app/explee-historia.jsonl"
+# Historical production metrics omitted from this reference.
+SEED: list[dict] = []
+VAULT = ROOT / "Example Vault"
+TASK_DIRS = ["01_DAILY", "02_PROJECTS", "03_AREAS", "04_CLIENTS", "05_KNOWLEDGE", "06_PEOPLE", "08_RAW", "09_OUTPUTS"]
+SKIP_DIRS = ("10_ATTACHMENTS", "11_DATA", "_TEMPLATES", "originals")
+# Hemisferio personal: categoría por ruta (la primera regla que coincide gana).
+CAT_PERSONAL = [
+    ("sistema", re.compile(r"ExampleVault|Sistema Personal|/System/")),
+    ("familia", re.compile(r"Familia|Colegio")),
+    ("viajes", re.compile(r"Viaje - |Tramite - ")),
+    ("casa", re.compile(r"Vivienda|Seguros|Moto|Emergencias|Red domestica", re.I)),
+    ("aprende", re.compile(r"Learning|/Aprendizaje/|/Media/|Empat|Bicicleta")),
+    ("rumbo", re.compile(r"08_RAW/|IA cercana|Transicion|China del futuro|09_OUTPUTS/")),
+]
+FICHA_DIRS = ["02_PROJECTS", "03_AREAS", "04_CLIENTS"]
+TASK_RE = re.compile(r"^\s*[-*] \[ \] (.+)$")
+DUE_RE = re.compile(r"📅\s*(\d{4}-\d{2}-\d{2})")
+LINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]")
+OGA_RE = re.compile(r"\bOGA[ #:]*(\d{5})\b")
+DONE_TASK_RE = re.compile(r"^\s*[-*] \[[xX]\] (.+)$")
+DONE_RE = re.compile(r"✅\s*(\d{4}-\d{2}-\d{2})")
+HIST_RE = re.compile(r"^\s*[-*]\s*\**(\d{4}-\d{2}-\d{2})(?:\s+\d{1,2}:\d{2})?\**\s*(?:[—–:-]+\s*)?(.+)$")
+VENTANA_DIAS = 63
+
+
+def clean(text: str) -> str:
+    return LINK_RE.sub(lambda m: m.group(2) or m.group(1), text).strip()
+
+
+def frontmatter(text: str) -> dict:
+    if not text.startswith("---"):
+        return {}
+    end = text.find("\n---", 3)
+    out = {}
+    for line in text[3:end].splitlines():
+        m = re.match(r"^([A-Za-z_]+):\s*(.*)$", line)
+        if m:
+            out[m.group(1)] = m.group(2).strip().strip('"').strip("'")
+    return out
+
+
+def rel(p: Path) -> str:
+    return str(p.relative_to(VAULT))
+
+
+def run(cmd: list[str], timeout: int = 90) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+
+
+def task_text(body: str) -> tuple[str, str | None]:
+    body = re.sub(r"^\[\[[^\]]+\]\]\s*:\s*", "", body)
+    due = DUE_RE.search(body)
+    text = clean(DUE_RE.sub("", body))
+    text = re.sub(r"\s*\(\d{4}-\d{2}-\d{2}:.*\)\s*$", "", text)
+    return text, due.group(1) if due else None
+
+
+def tasks() -> list[dict]:
+    out = []
+    for d in TASK_DIRS:
+        for f in sorted((VAULT / d).rglob("*.md")):
+            for n, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                m = TASK_RE.match(line)
+                if not m:
+                    continue
+                text, due = task_text(m.group(1))
+                out.append({"file": rel(f), "line": n, "ficha": f.stem, "text": text, "due": due})
+    return out
+
+
+def actividad() -> tuple[list[dict], list[dict], dict[str, str]]:
+    """Tareas cerradas e Historial de las últimas semanas, más la última fecha de Historial por ficha."""
+    desde = (dt.date.today() - dt.timedelta(days=VENTANA_DIAS)).isoformat()
+    hechas, hist, ultimo = [], [], {}
+    for d in TASK_DIRS:
+        for f in sorted((VAULT / d).rglob("*.md")):
+            lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+            en_hist = False
+            for n, line in enumerate(lines, 1):
+                if line.startswith("## "):
+                    en_hist = line.strip().lower() == "## historial"
+                    continue
+                m = DONE_TASK_RE.match(line)
+                if m:
+                    done = DONE_RE.search(m.group(1))
+                    if done and done.group(1) >= desde:
+                        text, due = task_text(DONE_RE.sub("", m.group(1)))
+                        hechas.append({"file": rel(f), "line": n, "ficha": f.stem, "text": text[:300], "due": due, "hecha": done.group(1)})
+                    continue
+                if en_hist:
+                    h = HIST_RE.match(line)
+                    if h:
+                        ultimo[rel(f)] = max(ultimo.get(rel(f), ""), h.group(1))
+                        if h.group(1) >= desde:
+                            hist.append({"file": rel(f), "fecha": h.group(1), "text": clean(h.group(2))[:240]})
+    return hechas, hist, ultimo
+
+
+def fichas() -> list[dict]:
+    out = []
+    for d in FICHA_DIRS:
+        for f in sorted((VAULT / d).rglob("*.md")):
+            text = f.read_text(encoding="utf-8", errors="replace")
+            fm = frontmatter(text[:4000])
+            if not fm.get("tipo"):
+                continue
+            oga = OGA_RE.search(text)
+            out.append({"file": rel(f), "name": re.sub(r"^(Cliente|Proyecto|Area) - ", "", f.stem),
+                        "tipo": fm.get("tipo"), "fase": fm.get("fase"), "ambito": fm.get("ambito"),
+                        "estado": fm.get("estado"), "siguiente": clean(fm.get("siguiente", "")),
+                        "vence": fm.get("vence") or None, "revision": fm.get("revision") or None,
+                        "carril": fm.get("prospeccion_carril") or None,
+                        "oga_id": int(oga.group(1)) if oga else None})
+    return out
+
+
+def ambitos(ultimo: dict[str, str]) -> tuple[dict[str, str | None], list[dict]]:
+    """Ámbito (trabajo/personal) de cada nota y la lista de notas personales con su categoría."""
+    amb, personales = {}, []
+    for f in sorted(VAULT.rglob("*.md")):
+        r = rel(f)
+        if r.startswith(SKIP_DIRS) or "/" not in r and not r.startswith("Espacio"):
+            continue
+        fm = frontmatter(f.read_text(encoding="utf-8", errors="replace")[:4000])
+        a = fm.get("ambito") or None
+        amb[r] = a
+        if a != "personal" or "/" not in r or r.startswith("07_ARCHIVE") or f.stem.endswith("Index") or not fm.get("tipo"):
+            continue
+        cat = next((k for k, rx in CAT_PERSONAL if rx.search(r)), "otros")
+        personales.append({"file": r, "name": re.sub(r"^(Proyecto|Area|Persona|Captura) - ", "", f.stem), "cat": cat,
+                           "tipo": fm.get("tipo"), "estado": fm.get("estado"), "siguiente": clean(fm.get("siguiente", "")),
+                           "vence": fm.get("vence") or None, "revision": fm.get("revision") or None,
+                           "ultimo_hist": ultimo.get(r)})
+    return amb, personales
+
+
+def semana() -> dict:
+    snaps = sorted((VAULT / "11_DATA/comercial/semana").glob("*.json"))
+    res = []
+    for f in snaps[-12:]:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        ganados = [{"key": k, "empresa": v.get("empresa"), "estado": v.get("estado"),
+                    "primera_factura": v.get("primera_factura"), "vendedor": v.get("vendedor"),
+                    "origen": v.get("origen")} for k, v in (d.get("ganados") or {}).items()]
+        res.append({"fecha": f.stem, "guardada": d.get("guardada"), "ganados": ganados,
+                    "cuentas_pipeline": len(d.get("etapas") or {}), "etapas": d.get("etapas") or {}})
+    return {"fotos": res}
+
+
+def outputs() -> list[dict]:
+    out = []
+    for f in (VAULT / "09_OUTPUTS").glob("*.md"):
+        if f.stem.endswith("Index"):
+            continue
+        m = re.search(r"(\d{4}-\d{2}-\d{2})$", f.stem)
+        out.append({"file": rel(f), "title": re.sub(r"\s*-\s*\d{4}-\d{2}-\d{2}$", "", f.stem),
+                    "fecha": m.group(1) if m else None})
+    return sorted(out, key=lambda o: o["fecha"] or "", reverse=True)
+
+
+def sync() -> dict:
+    info = {}
+    try:
+        p = run([sys.executable, "tools/second-brain/scripts/brain-sync.py", "status"], 30)
+        info["brain_sync"] = (p.stdout or p.stderr).strip().splitlines()[0] if (p.stdout or p.stderr) else ""
+    except Exception as e:  # noqa: BLE001
+        info["brain_sync"] = f"error: {e}"
+    try:
+        p = run(["git", "status", "--porcelain"], 15)
+        lines = [l for l in p.stdout.splitlines() if l.strip()]
+        info["git_sin_commit"] = len(lines)
+        info["git_sin_commit_boveda"] = sum(1 for l in lines if "Example Vault/" in l)
+        p = run(["git", "log", "-1", "--format=%h %cI %s"], 15)
+        info["ultimo_commit"] = p.stdout.strip()
+    except Exception as e:  # noqa: BLE001
+        info["git_error"] = str(e)
+    return info
+
+
+def cmd_local() -> dict:
+    hechas, hist, ultimo = actividad()
+    fs = fichas()
+    for f in fs:
+        f["ultimo_hist"] = ultimo.get(f["file"])
+    amb, personales = ambitos(ultimo)
+    return {"generado": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+            "host": socket.gethostname(), "hoy": dt.date.today().isoformat(),
+            "tareas": tasks(), "fichas": fs, "semana": semana(), "hechas": hechas, "historial": hist,
+            "outputs": outputs(), "sync": sync(), "ambitos": amb, "personales": personales}
+
+
+def cmd_pipeline() -> dict:
+    """Pipeline OGA en vivo por responsable, con el lector de la junta de los lunes (wrapper de producción, sólo lectura)."""
+    import importlib.util
+    out: dict = {"consultado": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+    try:
+        spec = importlib.util.spec_from_file_location("collect", ROOT / "tools/semana-comercial/collect.py")
+        col = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(col)
+        _, todos = col.leer_pipeline()
+    except (Exception, SystemExit) as e:  # noqa: BLE001
+        out["error"] = str(e)[-400:]
+        return out
+    keep = ("id", "razon_social", "etapa", "responsable", "proxima_accion", "fecha_proxima_accion", "ultima_actividad",
+            "seguimiento_vencido", "sin_siguiente_paso", "motivo_perdida", "origen", "en_nurture", "dias_en_etapa")
+    cards = []
+    for resp, ps in todos.items():
+        for p in ps:
+            c = {k: p.get(k) for k in keep}
+            c["responsable"] = c["responsable"] or resp
+            c["entrada_etapa"] = (p.get("fecha_entrada_etapa") or "")[:10] or None
+            c["creado"] = (p.get("fecha_creacion_registro") or "")[:10] or None
+            c["fecha_proxima_accion"] = (c["fecha_proxima_accion"] or "")[:10] or None
+            c["ultima_actividad"] = (c["ultima_actividad"] or "")[:10] or None
+            cards.append(c)
+    out["cards"] = cards
+    return out
+
+
+def cmd_explee() -> dict:
+    out: dict = {"consultado": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+    p = run([sys.executable, "tools/prospectar/prosp.py", "embudo", "--json"], 180)
+    try:
+        out["embudo"] = json.loads(p.stdout)
+    except ValueError:
+        out["embudo_error"] = (p.stderr or p.stdout)[-600:]
+    out["historia"] = historia(out.get("embudo"))
+    for tool, key in (("explee_balance", "saldo"), ("explee_projects", "proyectos")):
+        try:
+            q = run([sys.executable, "tools/explee/explee.py", "call", tool, "{}"], 60)
+            out[key] = json.loads(q.stdout)
+        except Exception as e:  # noqa: BLE001
+            out[key] = {"ok": False, "error": str(e)}
+    return out
+
+
+def historia(embudo: dict | None) -> list[dict]:
+    """Un punto por día en un archivo local fuera del repo (no se versiona)."""
+    rows: dict[str, dict] = {r["fecha"]: r for r in SEED}
+    try:
+        for line in HISTORY.read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            rows[r["fecha"]] = r
+    except (OSError, ValueError):
+        pass
+    if embudo and embudo.get("total_b"):
+        t = embudo["total_b"]
+        hoy = dt.date.today().isoformat()
+        rows[hoy] = {"fecha": hoy, "fuente": "embudo", **{k: t.get(k) for k in (
+            "gasto_usd", "toques", "respuestas", "hot_explee", "en_oga", "citas", "ganados_atribuidos")}}
+        HISTORY.parent.mkdir(parents=True, exist_ok=True)
+        HISTORY.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n"
+                                   for k, r in sorted(rows.items()) if r.get("fuente") == "embudo"),
+                           encoding="utf-8")
+    return [rows[k] for k in sorted(rows)]
+
+
+def cmd_clientes() -> dict:
+    """Ganados de OGA (lectura HTTPS) cruzado con la cohorte del embudo de Explee."""
+    import tempfile
+    out: dict = {"consultado": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+    with tempfile.TemporaryDirectory() as tmp:
+        dest = Path(tmp) / "ganados.json"
+        p = run([sys.executable, "tools/resultados-comerciales/read_ganados.py", "--anio",
+                 str(dt.date.today().year), "--out", str(dest)], 180)
+        if not dest.exists():
+            out["error"] = (p.stderr or p.stdout)[-600:]
+            return out
+        g = json.loads(dest.read_text(encoding="utf-8"))
+    cohorte: dict[int, str] = {}
+    e = run([sys.executable, "tools/prospectar/prosp.py", "embudo", "--json"], 180)
+    try:
+        for c in json.loads(e.stdout).get("campanas", []):
+            for ids in (c.get("cohorte") or {}).values():
+                for i in ids:
+                    cohorte.setdefault(int(i), c.get("campana") or "Explee")
+    except ValueError:
+        out["explee_error"] = "No se pudo leer la cohorte del embudo."
+    estados = {"NEW_2026": "nuevo", "RECOVERED_2026": "recuperado", "OPEN_REFERENCE": "referencia abierta"}
+    clientes = []
+    for c in g.get("clientes", []):
+        if c.get("lifecycle_state") not in estados:
+            continue
+        pid = c.get("pipeline_id")
+        clientes.append({
+            "nombre": c.get("display_name"), "rfc": c.get("rfc"), "estado": estados[c["lifecycle_state"]],
+            "primera_referencia": c.get("first_reference_2026_on"),
+            "primera_factura": c.get("first_invoice_2026_on"), "operaciones": c.get("operations_2026"),
+            "responsable": c.get("pipeline_responsable") or c.get("first_2026_promotor_name") or c.get("responsable_real"),
+            "origen": c.get("origen"), "pipeline_id": pid,
+            "explee": cohorte.get(int(pid)) if pid else None,
+        })
+    ganados_explee = [{
+        "nombre": p.get("razon_social"), "pipeline_id": p.get("id"), "campana": cohorte[int(p["id"])],
+        "ganado_en": (p.get("fecha_entrada_etapa") or "")[:10], "primera_factura": p.get("primera_factura_on"),
+        "estado_operativo": p.get("estado_operativo"), "responsable": p.get("responsable"),
+    } for p in g.get("pipeline", []) if p.get("id") and int(p["id"]) in cohorte]
+    out.update({"cut_id": g.get("cut_id"), "publicado": g.get("published_at"), "regla": g.get("reason"),
+                "meta": g.get("meta"), "resumen": g.get("resumen"), "clientes": clientes,
+                "ganados_explee": ganados_explee, "cohorte_explee": len(cohorte)})
+    return out
+
+
+def cmd_find(query: str) -> dict:
+    p = run([sys.executable, "tools/second-brain/scripts/brain-gateway.py", "find", "--limit", "20", query], 60)
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        return {"ok": False, "error": (p.stderr or p.stdout)[-600:]}
+
+
+def cmd_done(req: dict) -> dict:
+    """Cierra una tarea abierta: [x] + ✅ fecha (+ nota), línea en Historial y brain-publish de esa ruta."""
+    hoy = dt.date.today().isoformat()
+    rel_path = str(req.get("file") or "")
+    path = (VAULT / rel_path).resolve()
+    if path.suffix != ".md" or VAULT.resolve() not in path.parents or not path.is_file():
+        return {"ok": False, "error": "Ruta de ficha inválida."}
+    expected = str(req.get("text") or "").strip()
+    nota = re.sub(r"\s+", " ", str(req.get("nota") or "")).strip()[:240]
+    dirty = run(["git", "status", "--porcelain", "--", str(path)], 15).stdout.strip()
+    if dirty:
+        return {"ok": False, "error": "La ficha tiene cambios sin publicar de otra sesión. Publícalos primero para no mezclarlos."}
+    lines = path.read_text(encoding="utf-8").split("\n")
+    def matches(i: int) -> bool:
+        m = TASK_RE.match(lines[i]) if 0 <= i < len(lines) else None
+        return bool(m) and task_text(m.group(1))[0] == expected
+    idx = int(req.get("line") or 0) - 1
+    if not matches(idx):
+        hits = [i for i in range(len(lines)) if matches(i)]
+        if len(hits) != 1:
+            return {"ok": False, "error": "La tarea ya no está igual en la ficha (¿la cerraron o editaron?). Actualiza la bóveda."}
+        idx = hits[0]
+    line = lines[idx].rstrip()
+    lines[idx] = line.replace("- [ ]", "- [x]", 1).replace("* [ ]", "* [x]", 1) + f" ✅ {hoy}" + (f" ({nota})" if nota else "")
+    hist = next((i for i, l in enumerate(lines) if l.strip().lower() == "## historial"), None)
+    if hist is not None:
+        j = hist + 1
+        while j < len(lines) and not lines[j].strip():
+            j += 1
+        lines.insert(j, f"- {hoy} — Hecho: {expected.rstrip('.')}." + (f" {nota[:1].upper() + nota[1:]}" if nota else ""))
+    path.write_text("\n".join(lines), encoding="utf-8")
+    ficha = re.sub(r"^(Cliente|Proyecto|Area|Persona) - ", "", path.stem)
+    p = run([sys.executable, "tools/second-brain/scripts/brain-publish.py", "-m", f"{ficha}: tarea cerrada desde la app",
+             str(path.relative_to(ROOT))], 180)
+    out = (p.stdout or p.stderr).strip()
+    if p.returncode != 0:
+        return {"ok": False, "guardado": True, "error": "Se marcó en la ficha pero no se publicó: " + out[-400:]}
+    return {"ok": True, "file": rel_path, "historial": hist is not None, "publicado": out.splitlines()[-1] if out else ""}
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] not in ("local", "explee", "clientes", "pipeline", "find", "done"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    if argv[0] == "find":
+        query = sys.stdin.read() if argv[1:] == ["-"] else " ".join(argv[1:])
+        data = cmd_find(query.strip()[:200])
+    elif argv[0] == "done":
+        try:
+            data = cmd_done(json.loads(sys.stdin.read() or "{}"))
+        except ValueError:
+            data = {"ok": False, "error": "Solicitud inválida."}
+    else:
+        data = {"local": cmd_local, "explee": cmd_explee, "clientes": cmd_clientes, "pipeline": cmd_pipeline}[argv[0]]()
+    json.dump(data, sys.stdout, ensure_ascii=False)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

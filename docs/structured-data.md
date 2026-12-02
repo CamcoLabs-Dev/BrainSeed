@@ -30,6 +30,27 @@ The result includes the database filename, column names and these rows in order.
 [["001", "Paper", 4], ["003", "Tape", 2]]
 ```
 
+## Create your working database
+
+The inventory example uses a temporary database. For your own tables, create a persistent database outside the checkout. Run the initialization once and reuse the same file for future imports.
+
+**macOS or Linux**
+
+```sh
+mkdir -p "$HOME/BrainSeed-data"
+brainseed db init "$HOME/BrainSeed-data/brainseed.sqlite3"
+```
+
+**Windows (PowerShell)**
+
+```powershell
+$brainseedData = Join-Path $HOME 'BrainSeed-data'
+New-Item -ItemType Directory -Force -Path $brainseedData | Out-Null
+.\.venv\Scripts\brainseed.exe db init (Join-Path $brainseedData 'brainseed.sqlite3')
+```
+
+If the database already exists, `db init` leaves it intact. Use its path with `db import-csv` and a new table name. You can create an empty table by importing a CSV that contains only a header row. Add data rows to the CSV before importing when you want to create and fill the table in one operation.
+
 ## Use your own data
 
 - **Clients or suppliers.** Start with your own columns, such as `account_id`, `status`, and `next_follow_up`. ISO dates such as `2026-12-01` sort chronologically as text. Filter by date and status to generate a follow-up list.

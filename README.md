@@ -17,7 +17,7 @@ You need Python 3.11 or newer. Use the commands for your system from the folder 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install .
+python -m pip install --disable-pip-version-check .
 brainseed doctor
 ```
 
@@ -27,13 +27,15 @@ Check your Python version with `py -3 --version`. If Python is missing or older 
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\python.exe -m pip install --disable-pip-version-check .
 .\.venv\Scripts\brainseed.exe doctor
 ```
 
 `brainseed doctor` searches a synthetic note in a temporary folder and checks the result and its citation. Success returns exit code `0` and JSON with `"status": "ok"` and `"check": "markdown_search"`. A failure returns a nonzero exit code and an explanation on stderr.
 
-For guided setup, open this checkout as a local workspace in Codex or Claude Code, then paste the setup prompt into the session. The guide covers choosing a first workflow, verifying a result, and checking whether connectors are needed. [Open BrainSeed in an assistant](docs/connect-an-assistant.md) · [Setup prompt](docs/onboarding.md#copy-and-paste-prompt)
+The pip flag skips the check for a newer pip version and keeps installation errors visible. [pip options](https://pip.pypa.io/en/stable/cli/pip/#cmdoption-disable-pip-version-check)
+
+For guided setup, open this checkout as a local workspace in Codex or Claude Code and paste the setup prompt. It runs the same setup and verifies a synthetic result before you choose a workflow. [Open BrainSeed in an assistant](docs/connect-an-assistant.md) · [Setup prompt](docs/onboarding.md#copy-and-paste-prompt)
 
 ## Search your first note
 
@@ -77,7 +79,7 @@ The sample query produces this JSON output.
 
 Search skips dot-prefixed files and directories and symbolic links within the selected folder. It returns up to five matches by default (`--limit` accepts 1–20) and up to 240 characters per excerpt. `has_more` indicates an omitted match and `excerpt_truncated` indicates an abbreviated line. Results follow a sorted directory traversal and source line order. A successful search can return an empty list. Input or read errors produce a nonzero exit code and an explanation on stderr.
 
-For data with rows and columns, start with the [SQLite inventory example](docs/structured-data.md). It covers creating a database, importing a CSV into a new table, and running a read-only query. `brainseed doctor` verifies Markdown retrieval. The inventory example verifies the optional database workflow.
+For data with rows and columns, try the [SQLite inventory example](docs/structured-data.md#try-an-inventory-example) or [create your working database](docs/structured-data.md#create-your-working-database). Each CSV import creates a table and loads the rows. `brainseed doctor` verifies Markdown retrieval. The inventory example verifies the optional database workflow.
 
 ## Work with notes visually
 
@@ -91,6 +93,7 @@ Point `brainseed search` or your assistant at the same notes folder. BrainSeed r
 - [Guided setup for assistants](docs/onboarding.md)
 - [Roadmap and acceptance criteria](ROADMAP.md)
 - [Pilot validation protocol](docs/pilot-validation.md)
+- [Potential desktop interface and source reference](docs/desktop-interface/README.md)
 - [Third-party attribution](docs/third-party.md)
 - [Contributor instructions](AGENTS.md)
 

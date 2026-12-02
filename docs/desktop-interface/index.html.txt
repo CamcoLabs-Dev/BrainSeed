@@ -1,0 +1,1656 @@
+<title>Example Vault</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+/* Layout: consola holográfica. Riel de navegación + cubierta de trabajo; inicio con cerebro 3D al centro y nodos por región;
+   cada sección abre con un HUD de widgets clicables que hacen zoom a sus registros. Un solo tema, oscuro a propósito. */
+:root {
+  --void: #04060d;
+  --deck: #0a1120;
+  --deck-2: #0f182d;
+  --line: #1a2843;
+  --line-2: #2a4170;
+  --grid: rgba(61, 232, 255, .035);
+  --fg: #e4ecf9;
+  --muted: #8a9bbb;
+  --dim: #5b6b8c;
+  --cyan: #3de8ff;
+  --magenta: #ff4fd8;
+  --amber: #ffb547;
+  --green: #5dff9e;
+  --violet: #a58bff;
+  --orange: #ff7a4d;
+  --steel: #7fa8ff;
+  --bad: #ff5468;
+  --warn: #ffb547;
+  --ok: #5dff9e;
+  --c: var(--cyan);
+  --display: "Chakra Petch", "Rajdhani", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body { background: var(--void); color: var(--fg); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .016) 0 1px, transparent 1px 3px); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: .02em; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .16em; color: var(--c); display: flex; align-items: center; gap: 8px; }
+.eyebrow .dot { width: 7px; height: 7px; background: var(--c); box-shadow: 0 0 10px var(--c); transform: rotate(45deg); }
+
+/* ---------- Armazón ---------- */
+.app { display: grid; grid-template-columns: 212px minmax(0, 1fr); height: 100%;
+  background:
+    radial-gradient(ellipse 70% 50% at 62% -8%, rgba(61, 232, 255, .09), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 100% 100%, rgba(255, 79, 216, .05), transparent 70%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 44px 44px,
+    var(--void); }
+.rail { border-right: 1px solid var(--line); background: linear-gradient(180deg, rgba(10, 17, 32, .92), rgba(4, 6, 13, .92)); padding: 44px 10px 16px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.brand { display: flex; gap: 10px; align-items: center; border: 0; background: none; text-align: left; padding: 0 8px 18px; }
+.brand b { display: block; font: 700 14px var(--display); letter-spacing: .14em; color: var(--fg); }
+.brand small { display: block; font: 500 10.5px var(--mono); color: var(--muted); letter-spacing: .06em; margin-top: 1px; }
+.logo { width: 28px; height: 28px; flex: none; border: 1px solid var(--cyan); transform: rotate(45deg); display: grid; place-items: center; box-shadow: 0 0 14px -2px var(--cyan), inset 0 0 10px -3px var(--cyan); }
+.logo::after { content: ""; width: 8px; height: 8px; background: var(--magenta); box-shadow: 0 0 10px var(--magenta); }
+.nav { --c: var(--fg); display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 1px solid transparent; background: none; text-align: left; padding: 7px 9px; color: var(--muted); font: 500 13px var(--body); }
+.nav i { width: 7px; height: 7px; background: var(--c); transform: rotate(45deg); opacity: .55; }
+.nav:hover { color: var(--fg); background: rgba(255, 255, 255, .03); }
+.nav:hover i { opacity: 1; box-shadow: 0 0 8px var(--c); }
+.nav[aria-current="page"] { color: var(--fg); border-color: color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, transparent), transparent); }
+.nav[aria-current="page"] i { opacity: 1; box-shadow: 0 0 10px var(--c); }
+.nav .count { font: 600 10.5px var(--mono); padding: 1px 6px; background: var(--bad); color: var(--void); }
+.rail .foot { margin-top: auto; font: 10.5px var(--mono); color: var(--dim); padding: 0 8px; display: grid; gap: 8px; letter-spacing: .04em; }
+.rail .foot button { border: 1px solid var(--line-2); background: transparent; padding: 7px 8px; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); }
+.rail .foot button:hover { background: rgba(61, 232, 255, .08); }
+
+main { overflow-y: auto; padding-block: 36px 56px; padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
+.view { display: grid; gap: 18px; max-width: 1240px; }
+.head { display: flex; align-items: end; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.head h1 { font-size: 30px; font-weight: 600; margin-top: 6px; text-shadow: 0 0 24px color-mix(in srgb, var(--c) 35%, transparent); }
+.head p { margin: 4px 0 8px; color: var(--muted); max-width: 70ch; }
+.head-r { display: flex; gap: 10px; align-items: center; padding-bottom: 8px; }
+.stamp { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: .05em; }
+
+/* ---------- Paneles y botones ---------- */
+.panel { position: relative; min-width: 0; background: linear-gradient(180deg, var(--deck-2), var(--deck)); border: 1px solid var(--line); padding: 16px;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+.panel::before { content: ""; position: absolute; left: 0; top: 0; width: 28px; height: 2px; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.panel h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 12px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.panel h2 span { font: 400 11.5px var(--body); color: var(--muted); text-transform: none; letter-spacing: 0; }
+.split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.btn { border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--fg); padding: 8px 14px; font: 600 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.btn:hover { background: color-mix(in srgb, var(--c) 26%, transparent); box-shadow: 0 0 16px -4px var(--c); }
+.btn.ghost { background: transparent; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chip { border: 1px solid var(--line-2); background: transparent; padding: 4px 11px; font: 500 11.5px var(--mono); letter-spacing: .04em; color: var(--muted); }
+.chip:hover { color: var(--fg); }
+.chip[aria-pressed="true"] { border-color: var(--c); color: var(--fg); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.chips .sep { width: 10px; }
+
+/* ---------- HUD de sección ---------- */
+.hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.hud-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; align-items: stretch; }
+.tile { position: relative; display: grid; gap: 3px; align-content: start; text-align: left; min-width: 0; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 7%, var(--deck)), var(--deck)); border: 1px solid var(--line); padding: 12px 14px; color: var(--fg); }
+.tile .label { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .13em; color: var(--muted); }
+.tile .value { font: 600 30px var(--display); line-height: 1.1; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.tile .sub { font-size: 12px; color: var(--muted); }
+.tile .up { color: var(--ok); font: 600 11px var(--mono); }
+.tile .down { color: var(--bad); font: 600 11px var(--mono); }
+.chip:disabled { opacity: .35; }
+.tile.bad .value { color: var(--bad); text-shadow: 0 0 18px rgba(255, 84, 104, .45); }
+.tile.warn .value { color: var(--warn); }
+.tile.good .value { color: var(--ok); }
+.drill { cursor: pointer; }
+.drill::after { content: ""; position: absolute; right: 8px; top: 8px; width: 7px; height: 7px; border-top: 1.5px solid var(--c); border-right: 1.5px solid var(--c); opacity: .55; transition: transform .15s, opacity .15s; }
+.drill:hover { border-color: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent), 0 0 22px -8px var(--c); }
+.drill:hover::after { opacity: 1; transform: translate(2px, -2px); }
+.tile.ring { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.tile.ring > span { display: grid; gap: 3px; }
+.ring-v { fill: var(--fg); font: 600 17px var(--display); }
+.ring-arc { filter: drop-shadow(0 0 4px var(--c)); }
+.segs .bar { display: flex; height: 14px; gap: 2px; margin: 8px 0 8px; }
+.seg { border: 0; padding: 0; background: var(--s); opacity: .85; min-width: 4px; box-shadow: 0 0 10px -2px var(--s); }
+.seg:hover { opacity: 1; filter: brightness(1.25); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.lg { border: 0; background: none; padding: 2px 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.lg i { width: 8px; height: 8px; background: var(--s); transform: rotate(45deg); }
+.lg b { color: var(--fg); font-weight: 500; }
+.lg:not(:disabled):hover { color: var(--fg); text-decoration: underline; }
+.hbars { display: grid; gap: 4px; margin-top: 8px; }
+.hbar { border: 0; background: none; padding: 3px 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 40px; gap: 10px; align-items: center; text-align: left; font-size: 12.5px; }
+.hbar .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+.hbar .t { height: 8px; background: rgba(255, 255, 255, .04); position: relative; }
+.hbar .t i { position: absolute; inset: 0 auto 0 0; background: var(--s); box-shadow: 0 0 10px -1px var(--s); }
+.hbar .num { text-align: right; font-size: 12px; }
+.hbar:not(:disabled):hover .l { color: var(--c); }
+.hbar:disabled .l { color: var(--dim); }
+.cols { display: flex; align-items: end; gap: 8px; height: 120px; margin-top: 10px; }
+.colb { flex: 1; border: 0; background: none; padding: 0; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 4px; min-width: 0; }
+.colb .v { font: 500 11.5px var(--mono); }
+.colb .track { width: 100%; max-width: 46px; display: flex; align-items: end; }
+.colb .track i { width: 100%; background: linear-gradient(180deg, var(--s), color-mix(in srgb, var(--s) 25%, transparent)); box-shadow: 0 0 14px -4px var(--s); }
+.colb .k { font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; }
+.colb:hover .track i { filter: brightness(1.3); }
+
+/* ---------- Listas, tablas, tablero ---------- */
+.due { font: 500 10.5px var(--mono); padding: 2px 6px; white-space: nowrap; color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent); }
+.due.late { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); background: rgba(255, 84, 104, .08); }
+.due.today { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: rgba(255, 181, 71, .08); }
+.due.none { color: var(--dim); border: 1px dashed var(--line-2); }
+.pill { font: 500 10.5px var(--mono); padding: 2px 7px; white-space: nowrap; letter-spacing: .04em; color: var(--steel); background: rgba(127, 168, 255, .1); border: 1px solid rgba(127, 168, 255, .3); }
+.pill.ok { color: var(--ok); background: rgba(93, 255, 158, .08); border-color: rgba(93, 255, 158, .3); }
+.pill.warn { color: var(--warn); background: rgba(255, 181, 71, .08); border-color: rgba(255, 181, 71, .3); }
+.pill.bad { color: var(--bad); background: rgba(255, 84, 104, .08); border-color: rgba(255, 84, 104, .3); }
+.pill.dim { color: var(--muted); background: transparent; border-color: var(--line-2); }
+.carril { font: 500 10px var(--mono); border: 1px solid var(--line-2); padding: 0 5px; color: var(--muted); }
+.group-title { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--c); margin: 16px 0 4px; }
+.group-title:first-child { margin-top: 0; }
+.task { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.task .who { border: 0; background: none; padding: 0; font-weight: 600; color: var(--fg); text-align: left; }
+.task .who:hover { color: var(--c); text-decoration: underline; }
+.task p { margin: 2px 0 0; color: color-mix(in srgb, var(--fg) 82%, var(--muted)); }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.col { --k: var(--steel); border: 1px solid var(--line); border-top: 2px solid var(--k); background: rgba(10, 17, 32, .7); padding: 10px; display: grid; gap: 8px; align-content: start; }
+.col h3 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; display: flex; justify-content: space-between; color: var(--k); }
+.card { background: var(--deck-2); border: 1px solid var(--line); padding: 9px 10px; text-align: left; display: grid; gap: 5px; color: var(--fg); }
+.card:hover { border-color: var(--c); box-shadow: 0 0 16px -6px var(--c); }
+.card .t { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+.card .s { color: var(--muted); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card .m { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+th button { border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+th button:hover { color: var(--c); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.r, th.r { text-align: right; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: color-mix(in srgb, var(--c) 7%, transparent); }
+tr.new td:first-child::before { content: "NUEVO "; font: 600 9.5px var(--mono); color: var(--ok); letter-spacing: .08em; }
+td.go { color: var(--c); text-align: right; width: 24px; font-family: var(--mono); }
+.funnel { display: grid; gap: 6px; }
+.frow { border: 0; background: none; padding: 3px 0; text-align: left; display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px 58px; gap: 10px; align-items: center; color: var(--fg); }
+.frow .lbl { font-size: 13px; }
+.frow .bar { height: 16px; background: rgba(255, 255, 255, .04); position: relative; overflow: hidden; }
+.frow .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent), var(--c)); box-shadow: 0 0 12px -2px var(--c); }
+.frow.zero .bar i { background: var(--bad); }
+.frow .v { text-align: right; font: 500 13px var(--mono); }
+.frow .c { text-align: right; font: 11.5px var(--mono); color: var(--muted); }
+.frow.drill { position: relative; padding-right: 16px; }
+.frow.drill:hover { box-shadow: none; }
+.frow.drill:hover .lbl { color: var(--c); }
+.frow.drill::after { top: 50%; margin-top: -4px; right: 2px; }
+.note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.warns { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.warns li { padding: 7px 10px; border-left: 2px solid var(--warn); background: rgba(255, 181, 71, .06); font-size: 13px; }
+.search { display: flex; gap: 8px; }
+.search input, .zbar input { flex: 1; min-width: 0; font: inherit; padding: 9px 12px; border: 1px solid var(--line-2); background: rgba(4, 6, 13, .7); color: var(--fg); }
+.search input:focus, .zbar input:focus { border-color: var(--c); outline: none; box-shadow: 0 0 14px -6px var(--c); }
+.result { border: 0; border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 3px; text-align: left; background: none; width: 100%; color: var(--fg); }
+.result:hover strong { color: var(--c); }
+.result small { color: var(--dim); font: 10.5px var(--mono); }
+.result span { color: var(--muted); font-size: 13px; }
+.state { padding: 26px; text-align: center; color: var(--muted); border: 1px dashed var(--line-2); }
+.spin { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--line-2); border-top-color: var(--c); border-radius: 50%; animation: s .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
+@keyframes s { to { transform: rotate(360deg); } }
+
+/* ---------- Inicio ---------- */
+.home { display: grid; gap: 18px; max-width: 1320px; }
+.home-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+.mega { font: 700 clamp(34px, 5.2vw, 60px) / 1 var(--display); letter-spacing: .14em; margin-top: 8px;
+  background: linear-gradient(92deg, var(--cyan) 0%, var(--fg) 42%, var(--magenta) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(61, 232, 255, .35)); }
+.home-head p { margin: 8px 0 0; color: var(--muted); font: 12px var(--mono); letter-spacing: .05em; }
+.clock { font: 600 26px var(--mono); color: var(--cyan); text-shadow: 0 0 14px rgba(61, 232, 255, .5); }
+.hemi { display: inline-flex; border: 1px solid var(--line-2); background: rgba(6, 10, 20, .8); }
+.hemi button { --c: var(--cyan); display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 7px 13px; font: 600 11.5px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.hemi button i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--c); }
+.hemi button:hover { color: var(--fg); }
+.hemi button[aria-pressed="true"] { color: var(--void); background: var(--c); box-shadow: 0 0 18px -4px var(--c); }
+.hemi button[aria-pressed="true"] i { background: var(--void); border-color: var(--void); }
+.rail .hemi { margin: 0 4px 14px; } .rail .hemi button { flex: 1; justify-content: center; padding: 6px 4px; font-size: 10.5px; letter-spacing: .1em; }
+.hemi-tag { font-weight: 600; color: var(--hemi, var(--cyan)); letter-spacing: .12em; text-transform: uppercase; margin-right: 6px; }
+.home[style*="#ffd36e"] .mega { background: linear-gradient(92deg, #ffd36e 0%, var(--fg) 42%, #e38bff 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 18px rgba(255, 211, 110, .3)); }
+.clock small { display: block; font: 500 10px var(--mono); color: var(--muted); letter-spacing: .14em; text-align: right; }
+.stage { position: relative; display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) minmax(200px, 250px); gap: 18px; align-items: stretch; }
+.ncol { display: grid; gap: 10px; align-content: center; position: relative; z-index: 2; }
+.node { --c: var(--cyan); position: relative; display: grid; gap: 4px; text-align: left; color: var(--fg); padding: 11px 13px 12px; border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 10%, rgba(10, 17, 32, .92)), rgba(6, 10, 20, .9));
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); transition: border-color .2s, box-shadow .2s, transform .2s; }
+.node::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--c); box-shadow: 0 0 10px var(--c); opacity: .7; }
+.node:hover, .node.hot { border-color: var(--c); box-shadow: inset 0 0 26px -12px var(--c); transform: translateX(var(--nudge, 0)); }
+.ncol.l .node.hot { --nudge: 4px; }
+.ncol.r .node.hot { --nudge: -4px; }
+.node .nt { font: 600 15px var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.node .nv { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.node .nv b { font: 600 26px var(--display); color: var(--c); text-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); }
+.node .nv small { font-size: 12px; color: var(--muted); }
+.node .ns { font-size: 12px; color: var(--muted); }
+.node .ns.bad { color: var(--bad); }
+.node .ns.warn { color: var(--warn); }
+.meter { height: 4px; background: rgba(255, 255, 255, .06); position: relative; }
+.meter i { position: absolute; inset: 0 auto 0 0; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.brain-slot { position: relative; min-height: 520px; min-width: 0; }
+.brain-slot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.brain-slot.nogl { background: radial-gradient(ellipse 45% 38% at 50% 46%, rgba(61, 232, 255, .18), transparent 70%), radial-gradient(ellipse 30% 26% at 58% 40%, rgba(255, 79, 216, .14), transparent 70%); }
+.readout { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 3; font: 500 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; pointer-events: none; padding: 4px 10px; border: 1px solid var(--line); background: rgba(4, 6, 13, .7); }
+.readout b { color: var(--rc, var(--cyan)); font-weight: 600; }
+canvas.leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.radar { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.tick { display: grid; grid-template-columns: minmax(18px, auto) minmax(0, 1fr); gap: 10px; align-items: start; border-top: 1px solid var(--line); padding: 8px 0; }
+.tick:first-of-type { border-top: 0; }
+.tick .chk { margin-top: 1px; }
+.tk { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; align-items: start; border: 0; background: none; padding: 0; width: 100%; text-align: left; color: var(--fg); min-width: 0; }
+.tk:hover strong { color: var(--c); }
+.tk span:last-child { min-width: 0; }
+.tick small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.signal { --s: var(--cyan); display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); background: rgba(4, 6, 13, .5); padding: 9px 10px; color: var(--fg); margin-top: 6px; }
+.signal:first-of-type { margin-top: 0; }
+.signal i { width: 7px; height: 7px; background: var(--s); transform: rotate(45deg); box-shadow: 0 0 8px var(--s); }
+.signal:hover { border-color: var(--s); }
+.signal small { color: var(--muted); font: 10.5px var(--mono); }
+
+/* ---------- Zoom (drill-down) ---------- */
+#zoom-layer[hidden] { display: none; }
+#zoom-layer { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding-block: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.zbg { position: absolute; inset: 0; background: rgba(2, 3, 8, .76); backdrop-filter: blur(4px); animation: fade .25s both; }
+@keyframes fade { from { opacity: 0; } }
+.zp { position: relative; width: min(1120px, 100%); max-height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); background: linear-gradient(180deg, var(--deck-2), var(--void)); border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: 0 0 60px -20px var(--c), inset 0 0 40px -30px var(--c);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+.zp.zin { animation: zin .42s cubic-bezier(.16, .84, .3, 1) both; }
+@keyframes zin { from { transform: scale(.05); opacity: 0; filter: brightness(2.2); } 55% { opacity: 1; } to { transform: none; filter: none; } }
+.zp header { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); padding-right: 90px; }
+.crumbs button { border: 0; background: none; padding: 0; color: var(--muted); font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.crumbs button:hover { color: var(--c); }
+.crumbs b { color: var(--c); font-weight: 600; }
+.zx { position: absolute; right: 16px; top: 12px; border: 1px solid var(--line-2); background: none; padding: 4px 10px; font: 500 11px var(--mono); letter-spacing: .1em; color: var(--muted); }
+.zx:hover { color: var(--fg); border-color: var(--c); }
+.zhead { display: flex; justify-content: space-between; gap: 16px; align-items: end; flex-wrap: wrap; }
+.zhead h2 { font-size: 24px; margin-top: 4px; text-shadow: 0 0 20px color-mix(in srgb, var(--c) 40%, transparent); }
+.zhead p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.zcount { text-align: right; }
+.zcount .num { font: 600 34px var(--display); color: var(--c); text-shadow: 0 0 16px color-mix(in srgb, var(--c) 50%, transparent); display: block; line-height: 1; }
+.zcount small { font: 10.5px var(--mono); color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.zbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.zbody { overflow: auto; padding: 4px 18px 18px; }
+
+/* ---------- Cerrar tarea ---------- */
+.chk { flex: none; width: 18px; height: 18px; padding: 0; border: 1.5px solid var(--line-2); background: rgba(4, 6, 13, .6); position: relative; transition: border-color .15s, box-shadow .15s; }
+.chk:hover { border-color: var(--ok); box-shadow: 0 0 10px -2px var(--ok); }
+.chk:hover::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--ok); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.task { grid-template-columns: 18px 86px minmax(0, 1fr); align-items: start; }
+.task .chk { margin-top: 1px; }
+#done-layer[hidden] { display: none; }
+#done-layer { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.dp { --c: var(--ok); position: relative; width: min(520px, 100%); display: grid; gap: 12px; padding: 18px; background: linear-gradient(180deg, var(--deck-2), var(--void)); border: 1px solid color-mix(in srgb, var(--ok) 55%, var(--line)); box-shadow: 0 0 50px -18px var(--ok);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); animation: zin .3s cubic-bezier(.16, .84, .3, 1) both; }
+.dp h2 { font-size: 20px; }
+.dp .what { padding: 10px 12px; border-left: 2px solid var(--ok); background: rgba(93, 255, 158, .05); }
+.dp .what strong { display: block; }
+.dp .what p { margin: 4px 0 0; }
+.dp label { display: grid; gap: 6px; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.dp input { font: 14px var(--body); padding: 9px 12px; border: 1px solid var(--line-2); background: rgba(4, 6, 13, .7); color: var(--fg); text-transform: none; letter-spacing: 0; }
+.dp input:focus { border-color: var(--ok); outline: none; }
+.dp .warn { font-size: 12.5px; color: var(--warn); border-left: 2px solid var(--warn); padding: 6px 10px; background: rgba(255, 181, 71, .06); }
+.dp .err { font-size: 12.5px; color: var(--bad); border-left: 2px solid var(--bad); padding: 6px 10px; background: rgba(255, 84, 104, .07); }
+.dp .acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.toast { position: fixed; z-index: 50; right: max(20px, env(safe-area-inset-right, 0px)); bottom: max(20px, env(safe-area-inset-bottom, 0px)); max-width: min(420px, calc(100% - 32px)); padding: 10px 14px; border: 1px solid var(--ok); background: var(--deck-2); box-shadow: 0 0 24px -8px var(--ok); font-size: 13px; animation: slide .25s both; }
+.toast small { display: block; color: var(--muted); font: 10.5px var(--mono); margin-top: 2px; }
+
+/* ---------- Ficha (cajón) ---------- */
+.drawer { position: fixed; inset: 0 0 0 auto; width: min(660px, 100%); background: linear-gradient(180deg, var(--deck-2), var(--void)); border-left: 1px solid var(--cyan); box-shadow: -20px 0 50px rgba(0, 0, 0, .55), -1px 0 18px -6px var(--cyan); display: grid; grid-template-rows: auto minmax(0, 1fr); z-index: 40; animation: slide .28s cubic-bezier(.16, .84, .3, 1) both; }
+@keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+.drawer header { padding: 40px 20px 12px; padding-right: max(20px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.drawer header .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.drawer h2 { flex: 1; font-size: 18px; }
+.drawer .doc { overflow-y: auto; padding: 4px 22px 40px; padding-right: max(22px, env(safe-area-inset-right, 0px)); line-height: 1.6; color: color-mix(in srgb, var(--fg) 90%, var(--muted)); }
+.doc h1 { font-size: 20px; margin: 18px 0 8px; } .doc h2 { font-size: 15px; margin: 20px 0 6px; color: var(--cyan); text-transform: uppercase; letter-spacing: .1em; } .doc h3 { font-size: 14px; margin: 14px 0 4px; }
+.doc blockquote { margin: 8px 0; padding: 4px 12px; border-left: 2px solid var(--magenta); color: var(--muted); }
+.doc code, .doc pre { font-family: var(--mono); font-size: 12px; background: var(--deck); }
+.doc pre { padding: 10px; overflow-x: auto; }
+.doc a.wl { color: var(--cyan); cursor: pointer; text-decoration: underline dotted; }
+.doc a[href] { color: var(--cyan); }
+.doc table { margin: 8px 0; display: block; overflow-x: auto; }
+.fm { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 11px var(--mono); color: var(--dim); }
+.fm b { color: var(--fg); font-weight: 500; }
+.x { border: 1px solid var(--line-2); background: none; padding: 4px 10px; font: 500 11px var(--mono); letter-spacing: .06em; color: var(--muted); }
+.x:hover { color: var(--fg); border-color: var(--cyan); }
+
+.gate { max-width: 580px; margin: 12vh auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.gate h1 { font-size: 40px; letter-spacing: .14em; }
+.gate p { color: var(--muted); margin: 0; }
+.gate ul { margin: 0; padding-left: 18px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+  .zp.zin, .drawer, .zbg { animation: none; }
+}
+@media (max-width: 980px) {
+  .stage { grid-template-columns: 1fr; }
+  .brain-slot { order: -1; min-height: 340px; }
+  .ncol { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-content: start; }
+  canvas.leaders { display: none; }
+  .radar { grid-template-columns: 1fr; }
+  .readout { white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 16px); letter-spacing: .08em; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .rail { flex-direction: row; overflow-x: auto; padding: 10px 12px; gap: 4px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand { padding: 0 6px 0 0; } .brand span { display: none; } .rail .foot { display: none; }
+  .nav { white-space: nowrap; grid-template-columns: 10px auto auto; }
+  main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  .split { grid-template-columns: 1fr; }
+  .frow { grid-template-columns: 110px minmax(0, 1fr) 56px; } .frow .c { display: none; }
+  .crumbs { padding-right: 70px; }
+}
+</style>
+
+<div id="root"></div>
+<div id="zoom-layer" hidden></div>
+<div id="done-layer" hidden></div>
+
+<script>
+(() => {
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtUSD = (n) => n == null ? "—" : (n < 0 ? "−" : "") + "US$" + Math.abs(n).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtInt = (n) => n == null ? "—" : Number(n).toLocaleString("es-MX");
+const fmtPct = (x) => x == null || !isFinite(x) ? "—" : (x * 100 >= 10 ? Math.round(x * 100) : (x * 100).toFixed(1)) + "%";
+const fmtDate = (d) => d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "2-digit" }) : "—";
+const titleCase = (s) => String(s || "").toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+const shortName = (s) => String(s || "").replace(/^(Cliente|Proyecto|Area|Área|Persona) - /, "");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem("sbrc." + k)); localStorage.setItem("sbrc." + k, JSON.stringify(v)); } catch { return null; } };
+const groupBy = (list, fn) => { const m = new Map(); for (const x of list) { const k = fn(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+
+/* Secciones: cada una vive en una región del cerebro (region = índice de la nube de puntos).
+   Hemisferio izquierdo = Trabajo (regiones 0–5), derecho = Personal (7–12); el cerebelo (6) es de los dos.
+   amb: a qué hemisferio pertenece la sección ("both" = las dos). view: alias que abre otra vista en ese hemisferio. */
+const SECS = [
+  { k: "inicio", label: "Inicio", lobe: "Vista general", color: "#e4ecf9", amb: "both" },
+  { k: "hoy", label: "Hoy", lobe: "Frontal · acción", color: "#ffb547", region: 1, amb: "both" },
+  { k: "pipeline", label: "Pipeline", lobe: "Parietal · prospectos", color: "#3de8ff", region: 3, amb: "trabajo" },
+  { k: "clientes", label: "Clientes nuevos", lobe: "Temporal · memoria de cuentas", color: "#5dff9e", region: 5, amb: "trabajo" },
+  { k: "explee", label: "Explee", lobe: "Occipital · señal fría", color: "#ff4fd8", region: 4, amb: "trabajo" },
+  { k: "semana", label: "Revisión semanal", lobe: "Corteza motora · ritmo", color: "#a58bff", region: 2, amb: "trabajo" },
+  { k: "proyectos", label: "Proyectos y áreas", lobe: "Prefrontal · rumbo", color: "#ff7a4d", region: 0, amb: "trabajo" },
+  { k: "familia", label: "Familia", lobe: "Temporal · los tuyos", color: "#ffd36e", region: 12, amb: "personal", cat: true, desc: "Colegio y asuntos familiares." },
+  { k: "viajes", label: "Viajes y trámites", lobe: "Parietal · movimiento", color: "#4de0c8", region: 10, amb: "personal", cat: true, desc: "Viajes, licencias y trámites con fecha." },
+  { k: "casa", label: "Casa y patrimonio", lobe: "Corteza motora · sostén", color: "#ff8f70", region: 9, amb: "personal", cat: true, desc: "Vivienda, moto, seguros, bancos y emergencias." },
+  { k: "aprende", label: "Aprendizaje", lobe: "Occipital · lo que ves y lees", color: "#b8f56b", region: 11, amb: "personal", cat: true, desc: "Cursos, lecturas, medios y aficiones." },
+  { k: "rumbo", label: "Rumbo", lobe: "Prefrontal · lo que viene", color: "#e38bff", region: 7, amb: "personal", cat: true, desc: "Iniciativas propias, capturas e ideas por decidir." },
+  { k: "phoy", label: "Hoy", lobe: "Frontal · acción", color: "#ffb547", region: 8, amb: "personal", view: "hoy", hidden: true },
+  { k: "buscar", label: "Buscar", lobe: "Hiptrabajo · recuperar", color: "#7fa8ff", amb: "both" },
+  { k: "sistema", label: "Sistema", lobe: "Cerebelo · sincronía", color: "#7fa8ff", region: 6, amb: "both" },
+];
+const SEC = Object.fromEntries(SECS.map((s) => [s.k, s]));
+const REGIONS = SECS.filter((s) => s.region != null).sort((a, b) => a.region - b.region);
+const HEMI = { trabajo: { label: "Trabajo", lado: "Hemisferio izquierdo", color: "#3de8ff" }, personal: { label: "Personal", lado: "Hemisferio derecho", color: "#ffd36e" } };
+const regHemi = (r) => r === 6 ? "both" : r > 6 ? "personal" : "trabajo";
+
+const S = { desktop: null, repo: null, local: null, explee: null, clientes: null, loadingLocal: false, loadingExplee: false, loadingClientes: false, clError: null, clFiltro: "todos",
+  amb: store("amb") === "personal" ? "personal" : "trabajo", otroLado: false,
+  error: null, exError: null, filters: store("filters") || { hoy: "todo", fase: "prospecto", carril: "todos", cerrados: false, q: "" },
+  results: null, searching: false, query: "", semOff: 0, pipeline: null, loadingPipeline: false, zoom: [], zoomQ: "", zoomSort: null, zoomRows: [] };
+
+/* ---------- Datos ---------- */
+async function runSnapshot(mode, input) {
+  const cmd = `/bin/zsh -lc 'python3 tools/brain-app/snapshot.py ${mode}'`;
+  const r = await S.desktop.childProcess.exec(cmd, { cwd: S.repo, timeout: 240000, input });
+  if (r.code !== 0) throw new Error((r.stderr || r.stdout || "salida vacía").slice(-400));
+  return JSON.parse(r.stdout);
+}
+async function loadLocal() {
+  S.loadingLocal = true; S.error = null; render();
+  try { S.local = await runSnapshot("local"); } catch (e) { S.error = e.message; }
+  S.loadingLocal = false; render(); updateTray();
+}
+async function loadExplee() {
+  if (S.loadingExplee) return;
+  S.loadingExplee = true; S.exError = null; render();
+  try { S.explee = await runSnapshot("explee"); } catch (e) { S.exError = e.message; }
+  S.loadingExplee = false; render();
+}
+async function loadClientes() {
+  if (S.loadingClientes) return;
+  S.loadingClientes = true; S.clError = null; render();
+  try { S.clientes = await runSnapshot("clientes"); if (S.clientes.error) S.clError = S.clientes.error; } catch (e) { S.clError = e.message; }
+  S.loadingClientes = false; render();
+}
+async function loadPipeline() {
+  if (S.loadingPipeline) return;
+  S.loadingPipeline = true; render();
+  try { const r = await runSnapshot("pipeline"); if (r.cards) S.pipeline = r; else if (!S.pipeline) S.pipeline = null; } catch {}
+  S.loadingPipeline = false; render(); updateTray();
+  const F = D_freno(); if (F) avisarFreno(F);
+}
+async function search(q) {
+  S.query = q; if (!q.trim()) return;
+  S.searching = true; render();
+  try { S.results = await runSnapshot("find -", q); } catch (e) { S.results = { ok: false, error: e.message }; }
+  S.searching = false; render();
+}
+
+/* ---------- Derivados ---------- */
+const today = () => S.local?.hoy || new Date().toISOString().slice(0, 10);
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const daysFrom = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+const byDue = (a, b) => (a.due || a.vence || "9999").localeCompare(b.due || b.vence || "9999");
+function dueClass(d) { if (!d) return "none"; const t = today(); return d < t ? "late" : d === t ? "today" : ""; }
+function dueLabel(d) {
+  if (!d) return "sin fecha";
+  const t = today(); if (d === t) return "hoy";
+  const days = daysFrom(t, d);
+  if (days === 1) return "mañana";
+  if (days < 0) return `hace ${-days} d`;
+  return new Date(d + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+}
+const PILL = { "en-curso": "ok", nuevo: "ok", esperando: "warn", recuperado: "warn", pendiente: "bad", pausado: "dim", cerrado: "dim", referencia: "dim", "referencia abierta": "dim" };
+function fichaIndex() { const m = new Map(); for (const f of S.local?.fichas || []) m.set(f.file, f); return m; }
+/* Ámbito: el frontmatter manda. Sin ámbito → aparece en los dos hemisferios y se señala en Sistema. */
+const ambOf = (file) => S.local?.ambitos?.[file] ?? null;
+const inAmb = (file, a = S.amb) => { const x = ambOf(file); return !x || x === a; };
+const tasksAmb = (a = S.amb) => (S.local?.tareas || []).filter((x) => inAmb(x.file, a));
+let _px = null;
+const perIndex = () => (_px?.src === S.local ? _px.m : (_px = { src: S.local, m: new Map((S.local?.personales || []).map((p) => [p.file, p])) }).m);
+const catOf = (file) => perIndex().get(file)?.cat || "otros";
+function overdueCount(a = S.amb) { const t = today(); return tasksAmb(a).filter((x) => x.due && x.due <= t).length; }
+const STOP = new Set(["sa", "de", "cv", "s", "a", "c", "v", "rl", "sapi", "srl", "sc", "sab", "the", "inc", "llc", "y"]);
+const normName = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w && !STOP.has(w)).join(" ");
+let _fx = null;
+function fichaFinder() {
+  if (_fx?.src === S.local) return _fx;
+  const byOga = new Map(), byName = new Map();
+  for (const f of S.local?.fichas || []) { if (f.tipo !== "cliente") continue; if (f.oga_id) byOga.set(f.oga_id, f); byName.set(normName(f.name), f); }
+  return (_fx = { src: S.local, byOga, byName });
+}
+function fichaFor(name, ogaId) {
+  const F = fichaFinder();
+  if (ogaId && F.byOga.has(Number(ogaId))) return F.byOga.get(Number(ogaId));
+  const n = normName(name); if (!n) return null;
+  if (F.byName.has(n)) return F.byName.get(n);
+  if (n.length < 6) return null;
+  for (const [k, f] of F.byName) if (k.length >= 6 && (n.startsWith(k) || k.startsWith(n))) return f;
+  return null;
+}
+
+function D_hoy(tasks) {
+  const t = today(), in7 = addDays(t, 7);
+  const late = tasks.filter((x) => x.due && x.due < t).sort(byDue);
+  const now = tasks.filter((x) => x.due === t);
+  const next = tasks.filter((x) => x.due && x.due > t && x.due <= in7).sort(byDue);
+  const nodate = tasks.filter((x) => !x.due);
+  const dated = tasks.length - nodate.length;
+  return { tasks, late, now, next, nodate, dated, okPct: dated ? 1 - late.length / dated : null };
+}
+function D_pipe() {
+  const t = today(); const P = (S.local?.fichas || []).filter((x) => x.tipo === "cliente");
+  const pros = P.filter((x) => x.fase === "prospecto"), cli = P.filter((x) => x.fase === "cliente");
+  const pa = pros.filter((x) => x.estado !== "cerrado"), ca = cli.filter((x) => x.estado !== "cerrado");
+  const late = pa.filter((x) => x.vence && x.vence < t).sort(byDue);
+  const dated = pa.filter((x) => x.vence);
+  return { pros, cli, pa, ca, late, dated, okPct: dated.length ? 1 - late.length / dated.length : null };
+}
+function D_proy() {
+  const t = today(); const list = (S.local?.fichas || []).filter((x) => (x.tipo === "proyecto" || x.tipo === "area") && (x.ambito || "trabajo") === "trabajo");
+  const act = list.filter((x) => x.estado !== "cerrado" && x.estado !== "referencia");
+  return { list, act, curso: act.filter((x) => x.estado === "en-curso"), esperando: act.filter((x) => x.estado === "esperando"),
+    late: act.filter((x) => x.vence && x.vence < t).sort(byDue), stale: act.filter((x) => !x.revision || daysFrom(x.revision, t) > 21) };
+}
+function D_cat(k) {
+  const t = today(), notas = (S.local?.personales || []).filter((p) => p.cat === k);
+  const H = D_hoy(tasksAmb("personal").filter((x) => catOf(x.file) === k));
+  const act = notas.filter((n) => n.estado !== "cerrado" && n.estado !== "referencia");
+  const files = new Set(notas.map((n) => n.file));
+  return { notas, act, H, late: act.filter((n) => n.vence && n.vence < t).sort(byDue),
+    stale: act.filter((n) => !n.revision || daysFrom(n.revision, t) > 30),
+    hechas: (S.local?.hechas || []).filter((h) => files.has(h.file)).sort((a, b) => b.hecha.localeCompare(a.hecha)),
+    bit: (S.local?.historial || []).filter((h) => files.has(h.file)).sort((a, b) => b.fecha.localeCompare(a.fecha)) };
+}
+/* Cuentas frenadas: en Cita o Propuesta y sin movimiento en OGA. */
+const nurtureCita = () => (S.pipeline?.cards || []).filter((c) => FRENO_ETAPAS.includes(c.etapa) && c.en_nurture);
+const FRENO_DIAS = 7, FRENO_ETAPAS = ["Cita / Diagnostico", "Propuesta"];
+function D_freno() {
+  const cards = S.pipeline?.cards; if (!cards) return null;
+  const t = today();
+  return cards.filter((c) => FRENO_ETAPAS.includes(c.etapa)).map((c) => {
+    const quieto = c.ultima_actividad ? daysFrom(c.ultima_actividad.slice(0, 10), t) : null;
+    const por = [];
+    // En nurture (estacionada a propósito con fecha futura) sólo cuenta si se vence o se queda sin paso.
+    if (!c.en_nurture && (quieto == null || quieto >= FRENO_DIAS)) por.push(quieto == null ? "sin actividad registrada" : `${quieto} días sin actividad`);
+    if (c.seguimiento_vencido || (c.fecha_proxima_accion && c.fecha_proxima_accion < t)) por.push("seguimiento vencido");
+    if (c.sin_siguiente_paso) por.push("sin siguiente paso");
+    const f = fichaFor(c.razon_social, c.id);
+    return { ...c, empresa: titleCase(c.razon_social), quieto, por: por.join(" · "), _file: f?.file };
+  }).filter((c) => c.por).sort((a, b) => (b.quieto ?? 999) - (a.quieto ?? 999));
+}
+const frenoSpec = (L) => spec("pipeline", "Cita y Propuesta sin movimiento", `En OGA: ${FRENO_DIAS}+ días sin actividad, seguimiento vencido o sin siguiente paso`,
+  [["empresa", "Cuenta", "strong"], ["etapa", "Etapa", "pill"], ["responsable", "Responsable", "text"], ["quieto", "Días quieta", "num"], ["por", "Por qué", "text"], ["fecha_proxima_accion", "Próxima acción", "due"], ["proxima_accion", "Qué sigue", "text"]], L);
+function avisarFreno(L) {
+  // Un aviso por cuenta y por última actividad: si se mueve y se vuelve a frenar, avisa otra vez.
+  const vistas = store("frenoAvisos") || {}, nuevas = L.filter((c) => vistas[c.id] !== (c.ultima_actividad || "-"));
+  const vigentes = Object.fromEntries(L.map((c) => [c.id, c.ultima_actividad || "-"]));
+  store("frenoAvisos", vigentes);
+  if (!nuevas.length || !S.desktop?.notification) return;
+  const body = nuevas.length === 1 ? `${nuevas[0].empresa} (${nuevas[0].etapa}, ${nuevas[0].responsable}): ${nuevas[0].por}.`
+    : `${nuevas.length} cuentas en Cita o Propuesta sin movimiento: ${nuevas.slice(0, 4).map((c) => c.empresa).join(", ")}${nuevas.length > 4 ? "…" : ""}.`;
+  S.desktop.notification.show({ body: body.slice(0, 300) }).catch(() => {});
+}
+function D_cli() {
+  const C = S.clientes; if (!C?.clientes) return null;
+  const R = C.resumen || {}, meta = C.meta?.mensual || 0, mes = Number(today().slice(5, 7));
+  const total = (R.nuevos || 0) + (R.recuperados || 0);
+  return { C, R, meta, anual: C.meta?.anual || meta * 12, acum: meta * mes, total, year: (C.publicado || today()).slice(0, 4) };
+}
+
+/* ---------- Zoom: registros detrás de cada número ---------- */
+let DR = new Map(), drN = 0;
+const reg = (spec) => { const id = "d" + (++drN); DR.set(id, spec); return id; };
+const dattr = (spec) => spec ? `data-drill="${reg(spec)}"` : "";
+const spec = (sec, title, sub, cols, rows, extra = {}) => ({ sec, title, sub, cols, rows, ...extra });
+const TCOLS = [["_chk", "", "chk"], ["due", "Vence", "due"], ["fichaN", "Ficha", "strong"], ["text", "Tarea", "text"]];
+const chk = (x) => `<button class="chk" data-done="${esc(x.file)}::${x.line}" aria-label="Marcar como hecha: ${esc(x.text.slice(0, 80))}" title="Marcar como hecha"></button>`;
+const tRows = (l) => l.map((x) => ({ ...x, fichaN: shortName(x.ficha), _file: x.file }));
+const FCOLS = [["name", "Ficha", "strong"], ["estado", "Estado", "pill"], ["siguiente", "Siguiente paso", "text"], ["vence", "Vence", "due"], ["carril", "Carril", "tag"]];
+const fRows = (l) => l.map((x) => ({ ...x, _file: x.file }));
+const tasksOf = (file) => (S.local?.tareas || []).filter((x) => x.file === file).sort(byDue);
+const fichaSpec = (sec, title, sub, list, extra) => spec(sec, title, sub, FCOLS, fRows(list).map((r) => {
+  const n = tasksOf(r.file).length; return n ? { ...r, _drill: () => spec(sec, r.name, `${n} pendiente${n === 1 ? "" : "s"} abierto${n === 1 ? "" : "s"} en la ficha`, TCOLS, tRows(tasksOf(r.file)), { file: r.file }) } : r; }), extra);
+const CCOLS = [["nombre", "Cliente", "strong"], ["estado", "Tipo", "pill"], ["primera_factura", "1a operación", "date"], ["primera_referencia", "1a referencia", "date"], ["operaciones", "Ops", "num"], ["resp", "Responsable", "text"], ["orig", "Origen", "text"]];
+function vendedorPorRFC() { const m = new Map(); const f = S.local?.semana?.fotos || []; for (const g of f[f.length - 1]?.ganados || []) if (g.key) m.set(g.key.replace(/^RFC:/, ""), g.vendedor); return m; }
+function cRows(list) { const vm = vendedorPorRFC(); return list.map((c) => ({ ...c, resp: titleCase(c.responsable || vm.get(c.rfc) || "—"),
+  orig: c.explee ? "Explee · " + c.explee : c.origen === "PIPELINE" ? "pipeline" : "sin pipeline", _file: fichaFor(c.nombre, c.pipeline_id)?.file })); }
+const GCOLS = [["empresa", "Empresa", "strong"], ["tipo", "Tipo", "pill"], ["primera_factura", "1a factura", "date"], ["vend", "Vendedor", "text"], ["orig", "Origen", "text"]];
+const gRows = (l, prevSet) => l.map((g) => ({ ...g, tipo: g.estado === "NEW_2026" ? "nuevo" : "recuperado", vend: titleCase(g.vendedor || "—"),
+  orig: (g.origen === "PIPELINE" ? "pipeline" : "sin pipeline") + (prevSet && !prevSet.has(g.empresa) ? " · nuevo en la foto" : ""), _file: fichaFor(g.empresa)?.file }));
+
+function cell(r, [k, , type]) {
+  const v = r[k];
+  switch (type) {
+    case "due": return `<span class="due ${dueClass(v)}">${esc(dueLabel(v))}</span>`;
+    case "pill": return v ? `<span class="pill ${PILL[v] || ""}">${esc(v)}</span>` : `<span class="stamp">—</span>`;
+    case "date": return `<span class="num">${fmtDate(v)}</span>`;
+    case "num": return `<span class="num">${fmtInt(v)}</span>`;
+    case "usd": return `<span class="num">${fmtUSD(v)}</span>`;
+    case "strong": return `<strong>${esc(v ?? "—")}</strong>`;
+    case "tag": return v ? `<span class="carril">${esc(v)}</span>` : "";
+    case "chk": return r.line && !r._closed ? chk(r) : "";
+    default: return esc(v ?? "");
+  }
+}
+function openZoom(sp, fromEl, push) {
+  if (!sp) return;
+  if (push) S.zoom.push(sp); else S.zoom = [sp];
+  S.zoomQ = ""; S.zoomSort = null; renderZoom(fromEl);
+}
+function zoomTable(z, rows) {
+  const right = (ty) => ty === "num" || ty === "usd" ? "r" : "";
+  if (!rows.length) return `<div class="state">${S.zoomQ ? "Nada coincide con el filtro." : esc(z.empty || "Sin registros en este corte.")}</div>`;
+  return `<table><thead><tr>${z.cols.map(([k, l, ty]) => `<th class="${right(ty)}"><button data-zsort="${esc(k)}">${esc(l)}${S.zoomSort?.k === k ? (S.zoomSort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}<th></th></tr></thead>
+    <tbody>${rows.map((r, i) => `<tr class="${r._file || r._drill ? "clickable" : ""}" data-zrow="${i}">${z.cols.map((c) => `<td class="${right(c[2])}">${cell(r, c)}</td>`).join("")}<td class="go">${r._drill ? "⤢" : r._file ? "→" : ""}</td></tr>`).join("")}</tbody></table>`;
+}
+function zoomRows(z) {
+  const q = S.zoomQ.toLowerCase().trim();
+  const rows = q ? z.rows.filter((r) => z.cols.some(([k]) => String(r[k] ?? "").toLowerCase().includes(q))) : z.rows.slice();
+  if (S.zoomSort) { const { k, dir } = S.zoomSort; rows.sort((a, b) => { const x = a[k], y = b[k];
+    if (x == null || x === "") return 1; if (y == null || y === "") return -1;
+    return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "es")) * dir; }); }
+  return (S.zoomRows = rows);
+}
+function renderZoom(fromEl, bodyOnly) {
+  const L = $("#zoom-layer"); const st = S.zoom;
+  if (!st.length) { L.hidden = true; L.innerHTML = ""; return; }
+  const z = st[st.length - 1], s = SEC[z.sec] || SEC.inicio; const rows = zoomRows(z);
+  const countSub = rows.length === z.rows.length ? (z.rows.length === 1 ? "registro" : "registros") : `de ${z.rows.length}`;
+  if (bodyOnly) { $("#zbody").innerHTML = zoomTable(z, rows); $("#zcount").textContent = rows.length; $("#zcount-sub").textContent = countSub; return; }
+  L.hidden = false;
+  L.innerHTML = `<div class="zbg" data-zclose="1"></div>
+  <div class="zp" style="--c:${s.color}" role="dialog" aria-modal="true" aria-label="${esc(z.title)}">
+    <header><nav class="crumbs" aria-label="Ruta"><button data-zcrumb="-1">${esc(s.label)}</button>${st.map((x, i) => `<span>›</span>${i < st.length - 1 ? `<button data-zcrumb="${i}">${esc(x.title)}</button>` : `<b>${esc(x.title)}</b>`}`).join("")}</nav>
+      <button class="zx" data-zclose="1">ESC · CERRAR</button>
+      <div class="zhead"><div><div class="eyebrow"><span class="dot"></span>${esc(s.lobe)}</div><h2>${esc(z.title)}</h2>${z.sub ? `<p>${esc(z.sub)}</p>` : ""}</div>
+        <div class="zcount"><span class="num" id="zcount">${rows.length}</span><small id="zcount-sub">${esc(countSub)}</small></div></div>
+      <div class="zbar"><input id="zoom-q" type="search" placeholder="Filtrar estos registros" autocomplete="off" value="${esc(S.zoomQ)}">
+        ${st.length > 1 ? `<button class="x" data-zback="1">← Atrás</button>` : ""}${z.file ? `<button class="btn ghost" data-open="${esc(z.file)}">Abrir ficha</button>` : ""}</div></header>
+    <div class="zbody"><div class="tbl-wrap" id="zbody">${zoomTable(z, rows)}</div>${z.note ? `<p class="note">${esc(z.note)}</p>` : ""}</div></div>`;
+  const zp = $(".zp", L);
+  if (fromEl && fromEl.isConnected && !reduceMotion) {
+    const r = fromEl.getBoundingClientRect(), p = zp.getBoundingClientRect();
+    zp.style.transformOrigin = `${r.left + r.width / 2 - p.left}px ${r.top + r.height / 2 - p.top}px`; zp.classList.add("zin");
+  }
+  if (matchMedia("(pointer: fine)").matches) $("#zoom-q")?.focus({ preventScroll: true });
+}
+function closeZoom(level) { S.zoom = level == null || level < 0 ? [] : S.zoom.slice(0, level + 1); S.zoomQ = ""; S.zoomSort = null; renderZoom(); }
+
+/* ---------- Widgets ---------- */
+function tile(label, value, sub, o = {}) {
+  const at = dattr(o.drill); const tag = at ? "button" : "div";
+  return `<${tag} class="tile ${o.cls || ""} ${at ? "drill" : ""}" ${at}><span class="label">${esc(label)}</span><span class="value">${value}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</${tag}>`;
+}
+function ring(pct, label, sub, o = {}) {
+  const p = Math.max(0, Math.min(1, pct ?? 0)), r = 33, C = 2 * Math.PI * r; const at = dattr(o.drill); const tag = at ? "button" : "div";
+  const col = pct == null ? "var(--line-2)" : p < 0.5 ? "var(--bad)" : p < 0.8 ? "var(--warn)" : "var(--c)";
+  return `<${tag} class="tile ring ${at ? "drill" : ""}" ${at}><svg viewBox="0 0 84 84" width="78" height="78" aria-hidden="true">
+    <circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/>
+    <circle cx="42" cy="42" r="${r + 6}" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle class="ring-arc" cx="42" cy="42" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/>
+    <text x="42" y="48" text-anchor="middle" class="ring-v">${pct == null ? "—" : Math.round(p * 100) + "%"}</text></svg>
+    <span><span class="label">${esc(label)}</span><span class="sub">${sub || ""}</span></span></${tag}>`;
+}
+function segbar(title, segs, note) {
+  const live = segs.filter((s) => s.n);
+  return `<div class="tile segs"><span class="label">${esc(title)}</span>
+    <div class="bar">${live.map((s) => `<button class="seg" style="flex:${s.n};--s:${s.color}" ${dattr(s.drill)} ${s.drill ? "" : "disabled"} aria-label="${esc(s.label)}: ${s.n}" title="${esc(s.label)}: ${s.n}"></button>`).join("") || `<span class="stamp">Sin datos</span>`}</div>
+    <div class="legend">${segs.map((s) => `<button class="lg" style="--s:${s.color}" ${s.n ? dattr(s.drill) : ""} ${s.n && s.drill ? "" : "disabled"}><i></i>${esc(s.label)} <b class="num">${fmtInt(s.n)}</b></button>`).join("")}</div>
+    ${note ? `<span class="sub">${note}</span>` : ""}</div>`;
+}
+function hbars(title, items, note) {
+  const max = Math.max(1, ...items.map((i) => i.n));
+  return `<div class="tile hb"><span class="label">${esc(title)}</span><div class="hbars">${items.map((i) => `<button class="hbar" style="--s:${i.color || "var(--c)"}" ${i.n ? dattr(i.drill) : ""} ${i.n && i.drill ? "" : "disabled"}>
+    <span class="l" title="${esc(i.label)}">${esc(i.label)}</span><span class="t"><i style="width:${(i.n / max * 100).toFixed(1)}%"></i></span><span class="num">${fmtInt(i.n)}</span></button>`).join("") || `<span class="stamp">Sin datos</span>`}</div>${note ? `<span class="sub">${note}</span>` : ""}</div>`;
+}
+function colchart(title, items, note) {
+  const max = Math.max(1, ...items.map((i) => i.n));
+  return `<div class="tile"><span class="label">${esc(title)}</span><div class="cols">${items.map((i) => `<button class="colb" style="--s:${i.color || "var(--c)"}" ${dattr(i.drill)} ${i.drill ? "" : "disabled"}>
+    <span class="v">${fmtInt(i.n)}</span><span class="track" style="height:100%"><i style="height:${Math.max(2, i.n / max * 100).toFixed(1)}%"></i></span><span class="k">${esc(i.label)}</span></button>`).join("")}</div>${note ? `<span class="sub">${note}</span>` : ""}</div>`;
+}
+function spark(values, color) {
+  if (!values || values.length < 2) return "";
+  const W = 200, H = 30, min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
+  const pts = values.map((v, i) => [i / (values.length - 1) * (W - 6) + 3, H - 4 - (v - min) / span * (H - 8)]);
+  const line = pts.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" "); const last = pts[pts.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polygon points="3,${H} ${line} ${W - 3},${H}" fill="${color}" fill-opacity=".12"/>
+    <polyline points="${line}" fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="2.5" fill="${color}"/></svg>`;
+}
+function head(k, title, sub, right = "") {
+  const s = SEC[k];
+  return `<div class="head"><div><div class="eyebrow"><span class="dot"></span>${esc(s.lobe)}</div><h1>${esc(title)}</h1>${sub ? `<p>${sub}</p>` : ""}</div>${right ? `<div class="head-r">${right}</div>` : ""}</div>`;
+}
+const refreshBtn = (act, loading, stamp) => `<span class="stamp">${stamp || ""}</span><button class="btn ghost" data-act="${act}" ${loading ? "disabled" : ""}>${loading ? `<span class="spin"></span>Consultando` : "Actualizar"}</button>`;
+const stampTime = (iso) => iso ? new Date(iso).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+
+/* ---------- Inicio ---------- */
+function nodeInfo(k) {
+  const L = S.local, t = today();
+  if (k === "hoy" || k === "phoy") { const H = D_hoy(tasksAmb(k === "phoy" ? "personal" : "trabajo")); return { value: H.late.length, unit: "vencidas", pct: H.okPct, sub: `${H.now.length} para hoy · ${H.next.length} esta semana`, state: H.late.length ? "bad" : "" }; }
+  if (k === "pipeline") { const P = D_pipe(); return { value: P.pa.length, unit: "prospectos activos", pct: P.okPct, sub: `${P.late.length} con siguiente paso vencido`, state: P.late.length ? "warn" : "" }; }
+  if (k === "proyectos") { const P = D_proy(); return { value: P.curso.length, unit: "en curso", pct: P.act.length ? 1 - P.late.length / P.act.length : null, sub: `${P.esperando.length} esperando · ${P.late.length} con paso vencido`, state: P.late.length ? "warn" : "" }; }
+  if (k === "semana") { const ws = mondayOf(t); const W = W_data(ws); const av = W.mov.filter((m) => m.kind === "avance" || m.kind === "ganado").length;
+    const serie = [5, 4, 3, 2, 1, 0].map((i) => { const a = addDays(ws, -7 * i), b = addDays(a, 6); return (L.hechas || []).filter((h) => h.hecha >= a && h.hecha <= b && inAmb(h.file, "trabajo")).length; });
+    return { value: W.hechas.length, unit: "tareas cerradas esta semana", sub: `${W.movBase ? av + " avances en pipeline · " : ""}${W.bit.length} entradas de bitácora${W.vencidas.length ? " · " + W.vencidas.length + " vencidas" : ""}`, state: W.vencidas.length ? "warn" : "", spark: spark(serie, SEC.semana.color) }; }
+  if (k === "clientes") { const D = D_cli();
+    if (!D) return { value: "··", unit: S.clError ? "sin conexión a OGA" : "consultando OGA", sub: S.clError ? "Abre la sección para reintentar" : "Ganados en producción, ~15 s", state: S.clError ? "bad" : "" };
+    return { value: D.total, unit: `de ${D.anual} meta anual`, pct: D.total / D.anual, sub: `${D.R.nuevos} nuevos · ${D.R.recuperados} recuperados · ${D.R.referencias_abiertas} en camino`, state: D.total < D.acum ? "warn" : "" }; }
+  if (k === "explee") { const b = S.explee?.embudo?.total_b;
+    if (!b) return { value: "··", unit: S.exError ? "sin respuesta" : "consultando embudo", sub: S.exError ? "Abre la sección para reintentar" : "Explee + OGA, ~10 s", state: S.exError ? "bad" : "" };
+    const saldo = S.explee.saldo?.result?.usd;
+    return { value: b.en_oga, unit: "cuentas en OGA", sub: `${fmtUSD(b.gasto_usd)} invertidos · ${fmtUSD(b.costo_interes)}/cuenta${saldo < 0 ? " · saldo negativo" : ""}`, state: saldo < 0 ? "bad" : "", spark: spark((S.explee.historia || []).map((h) => h.en_oga || 0), SEC.explee.color) }; }
+  if (k === "sistema") { const sy = L.sync || {}; const ok = (sy.brain_sync || "").startsWith("ok");
+    return { value: ok ? "OK" : "REVISAR", unit: "brain-sync", sub: `${fmtInt(sy.git_sin_commit_boveda)} sin publicar en la bóveda · ${fmtInt(L.fichas.length)} fichas`, state: ok ? "" : "bad" }; }
+  if (SEC[k]?.cat) { const C = D_cat(k); const nx = C.H.late[0] || C.H.now[0] || C.H.next[0] || C.H.tasks.filter((x) => x.due).sort(byDue)[0];
+    return { value: C.H.tasks.length, unit: C.H.tasks.length === 1 ? "tarea abierta" : "tareas abiertas", pct: C.H.okPct,
+      sub: C.H.late.length ? `${C.H.late.length} vencida(s) · ${shortName(C.H.late[0].ficha)}` : nx ? `sigue: ${shortName(nx.ficha)} · ${dueLabel(nx.due)}` : `${C.notas.length} notas · sin fechas encima`,
+      state: C.H.late.length ? "bad" : "" }; }
+  return { value: "", unit: "", sub: "" };
+}
+function vInicio() {
+  const L = S.local, t = today(), A = S.amb, HM = HEMI[A];
+  const node = (k) => { const s = SEC[k], n = nodeInfo(k);
+    return `<button class="node" data-view="${k}" data-reg="${s.region}" style="--c:${s.color}"><span class="eyebrow">${esc(s.lobe)}</span><span class="nt">${esc(s.label)}</span>
+      <span class="nv"><b class="num">${esc(n.value)}</b><small>${esc(n.unit)}</small></span>${n.pct != null ? `<span class="meter" title="${fmtPct(n.pct)}"><i style="width:${Math.round(Math.max(0, Math.min(1, n.pct)) * 100)}%"></i></span>` : ""}${n.spark || ""}
+      <span class="ns ${n.state || ""}">${esc(n.sub)}</span></button>`; };
+  const H = D_hoy(tasksAmb()), sy = L.sync || {};
+  const agenda = [...H.late, ...H.now, ...H.next].slice(0, 7);
+  const sig = [];
+  if (H.late.length) sig.push({ c: "var(--bad)", t: `${H.late.length} tareas vencidas`, s: `la más antigua ${dueLabel(H.late[0].due)}`, drill: spec("hoy", `Tareas vencidas · ${HM.label}`, "Todas las tareas con fecha anterior a hoy en este hemisferio", TCOLS, tRows(H.late)) });
+  if (A === "trabajo") {
+    const P = D_pipe();
+    const FR = D_freno();
+    if (FR?.length) sig.push({ c: "var(--warn)", t: `${FR.length} en Cita o Propuesta sin movimiento`, s: FR.slice(0, 3).map((c) => c.empresa).join(" · "), drill: frenoSpec(FR) });
+    if (P.late.length) sig.push({ c: SEC.pipeline.color, t: `${P.late.length} prospectos con paso vencido`, s: "siguiente paso del frontmatter", drill: fichaSpec("pipeline", "Prospectos con paso vencido", "Fichas activas cuyo siguiente paso ya pasó", P.late) });
+    const saldo = S.explee?.saldo?.result?.usd;
+    if (saldo < 0) sig.push({ c: SEC.explee.color, t: `Saldo Explee ${fmtUSD(saldo)}`, s: "las campañas pueden frenarse", view: "explee" });
+    const D = D_cli();
+    if (D && D.total < D.acum) sig.push({ c: SEC.clientes.color, t: `Clientes: ${D.total} de ${D.acum} a la fecha`, s: `faltan ${D.acum - D.total} para ir en meta`, view: "clientes" });
+  } else {
+    const per = (L.personales || []).filter((n) => n.estado !== "cerrado" && n.estado !== "referencia");
+    const late = per.filter((n) => n.vence && n.vence < t).sort(byDue);
+    if (late.length) sig.push({ c: SEC.rumbo.color, t: `${late.length} notas con paso vencido`, s: `la más antigua ${dueLabel(late[0].vence)}`, drill: perSpec("rumbo", "Notas personales con paso vencido", "Campo «vence» del frontmatter", late) });
+    const cap = per.filter((n) => n.tipo === "captura");
+    if (cap.length) sig.push({ c: SEC.rumbo.color, t: `${cap.length} capturas por procesar`, s: "decidir a qué ficha van", drill: perSpec("rumbo", "Capturas personales por procesar", "08_RAW, estado pendiente", cap) });
+  }
+  const other = overdueCount(A === "trabajo" ? "personal" : "trabajo");
+  if (other) sig.push({ c: HEMI[A === "trabajo" ? "personal" : "trabajo"].color, t: `${other} vencidas o para hoy en ${A === "trabajo" ? "Personal" : "Trabajo"}`, s: "gira el cerebro para verlas", amb: A === "trabajo" ? "personal" : "trabajo" });
+  if (sy.git_sin_commit_boveda) sig.push({ c: SEC.sistema.color, t: `${sy.git_sin_commit_boveda} cambio(s) en la bóveda sin publicar`, s: "brain-publish pendiente", view: "sistema" });
+  if (!sig.length) sig.push({ c: "var(--ok)", t: "Sin alertas", s: "todo al corriente", view: "hoy" });
+  const fecha = new Date(t + "T12:00:00").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+  const nFichas = A === "trabajo" ? L.fichas.filter((f) => (f.ambito || "trabajo") === "trabajo").length : (L.personales || []).length;
+  const cols = A === "trabajo" ? [["semana", "hoy", "proyectos"], ["pipeline", "explee", "clientes", "sistema"]] : [["aprende", "viajes", "familia", "sistema"], ["rumbo", "phoy", "casa"]];
+  return `<div class="home" style="--hemi:${HM.color}">
+    <header class="home-head"><div><div class="eyebrow" style="--c:var(--magenta)"><span class="dot"></span>Bóveda de ejemplo · ${esc(L.host.replace(/\.local$/, ""))} · ${esc(fecha)}</div>
+      <h1 class="mega">SECOND BRAIN</h1>
+      <p><b class="hemi-tag">${esc(HM.lado)} · ${esc(HM.label)}</b> ${fmtInt(nFichas)} ${A === "trabajo" ? "fichas" : "notas"} · ${fmtInt(H.tasks.length)} tareas abiertas · ${(sy.brain_sync || "").startsWith("ok") ? "sincronizado con GitHub" : "revisar sincronía"}</p></div>
+      <div class="head-r">${hemiSwitch()}<div class="clock num" id="clock"></div></div></header>
+    <div class="stage" id="stage">
+      <div class="ncol l">${cols[0].map(node).join("")}</div>
+      <div class="brain-slot" id="brain-slot"><div class="readout" id="readout"></div></div>
+      <div class="ncol r">${cols[1].map(node).join("")}</div>
+    </div>
+    <div class="radar">
+      <section class="panel" style="--c:${SEC.hoy.color}"><h2>Siguiente en la agenda <span>${esc(HM.label)} · vencidas primero</span></h2>
+        ${agenda.map((x) => `<div class="tick">${chk(x)}<button class="tk" data-open="${esc(x.file)}"><span><span class="due ${dueClass(x.due)}">${esc(dueLabel(x.due))}</span></span><span><strong>${esc(shortName(x.ficha))}</strong><small>${esc(x.text)}</small></span></button></div>`).join("") || `<div class="state">Sin tareas con fecha en los próximos 7 días.</div>`}</section>
+      <section class="panel" style="--c:var(--magenta)"><h2>Señales <span>lo que pide atención</span></h2>
+        ${sig.map((x) => `<button class="signal" style="--s:${x.c}" ${x.drill ? dattr(x.drill) : x.amb ? `data-amb="${x.amb}"` : `data-view="${x.view}"`}><i></i><span><strong>${esc(x.t)}</strong><br><small>${esc(x.s)}</small></span><span class="stamp">${x.drill ? "ZOOM" : x.amb ? "GIRAR" : "IR"}</span></button>`).join("")}</section>
+    </div></div>`;
+}
+const hemiSwitch = () => `<div class="hemi" role="group" aria-label="Hemisferio">${["trabajo", "personal"].map((a) => `<button data-amb="${a}" style="--c:${HEMI[a].color}" aria-pressed="${S.amb === a}"><i></i>${HEMI[a].label}</button>`).join("")}</div>`;
+
+/* ---------- Hemisferio personal: una vista por categoría ---------- */
+const PCOLS2 = [["name", "Nota", "strong"], ["estado", "Estado", "pill"], ["siguiente", "Siguiente paso", "text"], ["vence", "Vence", "due"], ["ultimo_hist", "Último registro", "date"]];
+const perSpec = (sec, title, sub, list) => spec(sec, title, sub, PCOLS2, list.map((x) => ({ ...x, _file: x.file })));
+function vVida(k) {
+  const s = SEC[k], C = D_cat(k), t = today();
+  const sp = (title, list, sub) => spec(k, title, sub, TCOLS, tRows(list));
+  const order = { "en-curso": 0, esperando: 1, pendiente: 2, pausado: 3, referencia: 4, cerrado: 5 };
+  const rows = C.notas.slice().sort((a, b) => (order[a.estado] ?? 9) - (order[b.estado] ?? 9) || (a.vence || "9").localeCompare(b.vence || "9"));
+  const row = (x) => `<div class="task">${chk(x)}<div><span class="due ${dueClass(x.due)}">${esc(dueLabel(x.due))}</span></div>
+    <div><button class="who" data-open="${esc(x.file)}">${esc(shortName(x.ficha))}</button><p>${esc(x.text)}</p></div></div>`;
+  const tareas = [...C.H.late, ...C.H.now, ...C.H.next, ...C.H.tasks.filter((x) => x.due && x.due > addDays(t, 7)).sort(byDue), ...C.H.nodate];
+  return head(k, s.label, esc(s.desc) + ` · ${C.notas.length} notas`, hemiSwitch())
+  + `<section class="hud">
+    ${tile("Tareas abiertas", C.H.tasks.length, `${C.H.nodate.length} sin fecha`, { drill: sp(`${s.label} · tareas abiertas`, C.H.tasks.slice().sort(byDue), "Casillas sin marcar en estas notas") })}
+    ${tile("Vencidas", C.H.late.length, C.H.late.length ? `la más antigua ${esc(dueLabel(C.H.late[0].due))}` : "nada atrasado", { cls: C.H.late.length ? "bad" : "good", drill: sp(`${s.label} · vencidas`, C.H.late, "Fecha anterior a hoy") })}
+    ${tile("Próximos 7 días", C.H.now.length + C.H.next.length, "", { drill: sp(`${s.label} · próximos 7 días`, [...C.H.now, ...C.H.next], "De hoy a una semana") })}
+    ${tile("Notas activas", C.act.length, `${C.stale.length} sin revisar 30+ días`, { cls: C.stale.length ? "warn" : "", drill: perSpec(k, `${s.label} · notas activas`, "Sin cerrar ni de referencia", C.act) })}
+    ${ring(C.H.okPct, "Al corriente", `${C.H.dated - C.H.late.length} de ${C.H.dated} tareas con fecha no están vencidas`, { drill: sp(`${s.label} · vencidas`, C.H.late, "Lo que baja el porcentaje") })}
+  </section>
+  <div class="radar">
+    <section class="panel"><h2>Pendientes <span>vencidas primero</span></h2>${tareas.map(row).join("") || `<div class="state">Sin tareas abiertas.</div>`}</section>
+    <section class="panel"><h2>Bitácora <span>últimas 9 semanas</span></h2>${[...C.hechas.map((h) => ({ f: h.hecha, file: h.file, txt: "✅ " + h.text })), ...C.bit.map((h) => ({ f: h.fecha, file: h.file, txt: h.text }))]
+      .sort((a, b) => b.f.localeCompare(a.f)).slice(0, 12).map((h) => `<button class="result" data-open="${esc(h.file)}"><strong>${esc(shortName(h.file.split("/").pop().replace(/\.md$/, "")))}</strong><small>${esc(dShort(h.f))}</small><span>${esc(h.txt)}</span></button>`).join("") || `<div class="state">Sin movimiento reciente.</div>`}</section>
+  </div>
+  <section class="panel"><h2>Notas <span>${rows.length}</span></h2><div class="tbl-wrap"><table>
+    <thead><tr><th>Nota</th><th>Estado</th><th>Siguiente</th><th>Vence</th><th>Último registro</th></tr></thead><tbody>
+    ${rows.map((x) => `<tr class="clickable" data-open="${esc(x.file)}"><td><strong>${esc(x.name)}</strong><br><span class="stamp">${esc(x.tipo)}</span></td>
+      <td><span class="pill ${PILL[x.estado] || ""}">${esc(x.estado || "—")}</span></td><td>${esc(x.siguiente || "")}</td>
+      <td><span class="due ${dueClass(x.vence)}">${esc(dueLabel(x.vence))}</span></td><td class="num stamp">${esc(x.ultimo_hist || x.revision || "—")}</td></tr>`).join("")}</tbody></table></div></section>`;
+}
+
+/* ---------- Hoy ---------- */
+function vHoy() {
+  const L = S.local, t = today(), A = S.amb;
+  const H = D_hoy(tasksAmb());
+  const sp = (title, list, sub) => spec("hoy", title, sub, TCOLS, tRows(list));
+  // Carga: en Trabajo por carpeta; en Personal por categoría del hemisferio.
+  const spaces = A === "trabajo"
+    ? [["Clientes", (x) => x.file.startsWith("04_CLIENTS"), SEC.clientes.color, "04_CLIENTS"], ["Proyectos", (x) => x.file.startsWith("02_PROJECTS"), SEC.proyectos.color, "02_PROJECTS"], ["Áreas", (x) => x.file.startsWith("03_AREAS"), SEC.semana.color, "03_AREAS"]]
+    : SECS.filter((x) => x.cat).map((x) => [x.label, (y) => catOf(y.file) === x.k, x.color, x.desc]);
+  const other = H.tasks.filter((x) => !spaces.some(([, fn]) => fn(x)));
+  const ages = [["Más de 30 días", (d) => d > 30, "var(--bad)"], ["15 a 30 días", (d) => d > 14 && d <= 30, "#ff7a8a"], ["8 a 14 días", (d) => d > 7 && d <= 14, "var(--warn)"], ["1 a 7 días", (d) => d <= 7, "#ffd28a"]];
+  const top = [...groupBy(H.tasks, (x) => x.file)].sort((a, b) => b[1].length - a[1].length).slice(0, 6);
+  const row = (x) => `<div class="task">${chk(x)}<div><span class="due ${dueClass(x.due)}">${esc(dueLabel(x.due))}</span></div>
+    <div><button class="who" data-open="${esc(x.file)}">${esc(shortName(x.ficha))}</button><p>${esc(x.text)}</p></div></div>`;
+  const grp = (title, list) => list.length ? `<div class="group-title">${title} · ${list.length}</div>${list.map(row).join("")}` : "";
+  const outs = (L.outputs || []).filter((o) => inAmb(o.file)).slice(0, 6).map((o) => `<button class="result" data-open="${esc(o.file)}"><strong>${esc(o.title)}</strong><small>${esc(o.fecha || "")}</small></button>`).join("");
+  return head("hoy", `Hoy · ${HEMI[A].label}`, esc(new Date(t + "T12:00:00").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })) + ` · ${H.tasks.length} tareas abiertas`, hemiSwitch())
+  + `<section class="hud">
+    ${tile("Vencidas", H.late.length, H.late.length ? `la más antigua ${esc(dueLabel(H.late[0].due))}` : "nada atrasado", { cls: H.late.length ? "bad" : "good", drill: sp("Vencidas", H.late, "Fecha anterior a hoy, de la más antigua a la más reciente") })}
+    ${tile("Para hoy", H.now.length, "", { cls: H.now.length ? "warn" : "", drill: sp("Para hoy", H.now, "Tareas con fecha de hoy") })}
+    ${tile("Próximos 7 días", H.next.length, "", { drill: sp("Próximos 7 días", H.next, "De mañana a una semana") })}
+    ${tile("Sin fecha", H.nodate.length, "candidatas a fechar o cerrar", { drill: sp("Sin fecha", H.nodate, "Tareas abiertas sin 📅") })}
+    ${ring(H.okPct, "Agenda al corriente", `${H.dated - H.late.length} de ${H.dated} tareas con fecha no están vencidas`, { drill: sp("Vencidas", H.late, "Lo que baja el porcentaje") })}
+  </section>
+  <section class="hud-2">
+    ${segbar(A === "trabajo" ? "Carga por espacio" : "Carga por categoría", [...spaces.map(([l, fn, c, d]) => { const list = H.tasks.filter(fn); return { label: l, n: list.length, color: c, drill: sp(`Tareas en ${l}`, list.sort(byDue), A === "trabajo" ? `Pendientes abiertos en ${d}` : d) }; }),
+      { label: "Otros", n: other.length, color: "var(--dim)", drill: sp(A === "trabajo" ? "Tareas en otras carpetas" : "Tareas personales sin categoría", other, A === "trabajo" ? "Conocimiento, capturas, outputs y diario" : "Notas personales que no caen en ninguna categoría") }])}
+    ${hbars("Vencidas por antigüedad", ages.map(([l, fn, c]) => { const list = H.late.filter((x) => fn(daysFrom(x.due, t))); return { label: l, n: list.length, color: c, drill: sp(`Vencidas · ${l}`, list, "Días desde la fecha comprometida") }; }))}
+    ${hbars("Fichas con más pendientes", top.map(([file, list]) => ({ label: shortName(list[0].ficha), n: list.length, color: SEC.hoy.color, drill: spec("hoy", shortName(list[0].ficha), "Pendientes abiertos de esta ficha", TCOLS, tRows(list.sort(byDue)), { file }) })))}
+  </section>
+  <div class="split">
+    <section class="panel">${grp("Vencidas", H.late)}${grp("Hoy", H.now)}${grp("Próximos 7 días", H.next)}${grp("Sin fecha", H.nodate)}
+      ${!H.tasks.length ? `<div class="state">Sin tareas abiertas en este filtro.</div>` : ""}</section>
+    <section class="panel"><h2>Outputs recientes <span>09_OUTPUTS</span></h2>${outs || `<div class="state">Sin outputs.</div>`}</section>
+  </div>`;
+}
+
+/* ---------- Pipeline ---------- */
+const ESTADOS = [["en-curso", "var(--ok)"], ["esperando", "var(--warn)"], ["pendiente", "var(--bad)"], ["pausado", "var(--steel)"], ["cerrado", "var(--dim)"]];
+function vPipeline() {
+  const F = S.filters, q = (F.q || "").toLowerCase(), t = today(), P = D_pipe();
+  const base = F.fase === "prospecto" ? P.pros : P.cli, act = F.fase === "prospecto" ? P.pa : P.ca, noun = F.fase === "prospecto" ? "prospectos" : "clientes";
+  const fs = (title, list, sub) => fichaSpec("pipeline", title, sub, list.slice().sort(byDue));
+  const buckets = [["Vencido hace más de 14 d", (x) => x.vence && daysFrom(x.vence, t) > 14, "var(--bad)"], ["Vencido 1 a 14 d", (x) => x.vence && x.vence < t && daysFrom(x.vence, t) <= 14, "#ff7a8a"],
+    ["Hoy", (x) => x.vence === t, "var(--warn)"], ["Próximos 7 días", (x) => x.vence > t && x.vence <= addDays(t, 7), "var(--c)"], ["Después", (x) => x.vence > addDays(t, 7), "var(--steel)"], ["Sin fecha", (x) => !x.vence, "var(--dim)"]];
+  const late = act.filter((x) => x.vence && x.vence < t), dated = act.filter((x) => x.vence);
+  let list = base.filter((x) => F.carril === "todos" || x.carril === F.carril);
+  if (q) list = list.filter((x) => (x.name + " " + x.siguiente).toLowerCase().includes(q));
+  const cols = ["en-curso", "esperando", "pendiente", "pausado"].concat(F.cerrados ? ["cerrado"] : []);
+  const colColor = Object.fromEntries(ESTADOS);
+  const card = (x) => `<button class="card" data-open="${esc(x.file)}"><span class="t"><span>${esc(x.name)}</span>${x.carril ? `<span class="carril">${esc(x.carril)}</span>` : ""}</span>
+    ${x.siguiente ? `<span class="s">${esc(x.siguiente)}</span>` : ""}<span class="m"><span class="due ${dueClass(x.vence)}">${esc(dueLabel(x.vence))}</span></span></button>`;
+  return head("pipeline", "Pipeline", `${base.length} ${noun} en la bóveda · ${act.length} activos · <span class="num">${late.length}</span> con siguiente paso vencido`,
+    `<div class="chips">${[["prospecto", "Prospectos"], ["cliente", "Clientes"]].map(([k, l]) => `<button class="chip" data-fase="${k}" aria-pressed="${F.fase === k}">${l}</button>`).join("")}</div>`)
+  + `<section class="hud">
+    ${tile(`${noun} activos`, act.length, `${base.length - act.length} cerrados`, { drill: fs(`${titleCase(noun)} activos`, act, "Todo lo que no está cerrado") })}
+    ${tile("Paso vencido", late.length, "siguiente paso ya pasó", { cls: late.length ? "bad" : "good", drill: fs("Paso vencido", late, "Fichas activas con fecha de siguiente paso anterior a hoy") })}
+    ${tile("Sin fecha de paso", act.length - dated.length, "sin «vence» en la ficha", { cls: act.length - dated.length ? "warn" : "", drill: fs("Sin fecha de siguiente paso", act.filter((x) => !x.vence), "Fichas activas sin fecha de siguiente paso") })}
+    ${tile("Carril B · Explee", act.filter((x) => x.carril === "B").length, `${act.filter((x) => x.carril === "A").length} en carril A`, { drill: fs("Carril B · Explee", act.filter((x) => x.carril === "B"), "Activos que llegaron por campañas de Explee") })}
+    ${ring(dated.length ? 1 - late.length / dated.length : null, "Pasos al corriente", `${dated.length - late.length} de ${dated.length} con fecha`, { drill: fs("Paso vencido", late, "Lo que baja el porcentaje") })}
+  </section>
+  <section class="hud-2">
+    ${segbar(`Estado de ${noun}`, ESTADOS.map(([e, c]) => { const l = base.filter((x) => x.estado === e); return { label: e.replace("-", " "), n: l.length, color: c, drill: fs(`${titleCase(noun)} · ${e.replace("-", " ")}`, l, "Estado del frontmatter de la ficha") }; }))}
+    ${hbars("Siguiente paso por fecha", buckets.map(([l, fn, c]) => { const sel = act.filter(fn); return { label: l, n: sel.length, color: c, drill: fs(l, sel, `${titleCase(noun)} activos`) }; }))}
+    ${segbar("Origen de activos", [["A", "Carril A · correo propio", "var(--cyan)"], ["B", "Carril B · Explee", "var(--magenta)"], [null, "Sin carril", "var(--dim)"]].map(([k, l, c]) => { const sel = act.filter((x) => (x.carril || null) === k); return { label: l, n: sel.length, color: c, drill: fs(l, sel, `${titleCase(noun)} activos`) }; }))}
+  </section>
+  <div class="chips">
+    ${[["todos", "Todos los carriles"], ["A", "Carril A · correo propio"], ["B", "Carril B · Explee"]].map(([k, l]) => `<button class="chip" data-carril="${k}" aria-pressed="${F.carril === k}">${l}</button>`).join("")}
+    <button class="chip" data-cerrados="1" aria-pressed="${!!F.cerrados}">Ver cerrados</button>
+  </div>
+  <div class="search"><input id="pipe-q" type="search" placeholder="Filtrar por nombre o siguiente paso" value="${esc(F.q || "")}"></div>
+  <div class="board">${cols.map((c) => { const items = list.filter((x) => x.estado === c).sort(byDue);
+    return `<div class="col" style="--k:${colColor[c]}"><h3><span>${esc(c.replace("-", " "))}</span><span class="num">${items.length}</span></h3>${items.map(card).join("") || `<span class="stamp">—</span>`}</div>`; }).join("")}</div>`;
+}
+
+/* ---------- Clientes nuevos ---------- */
+function clientesPending() {
+  if (S.clError && !S.clientes?.clientes) return `<div class="state">No se pudo leer Ganados de OGA: ${esc(S.clError)}</div>`;
+  if (!S.clientes) return `<div class="state"><span class="spin"></span>Leyendo Ganados de OGA y la cohorte de Explee (unos 15 s)…</div>`;
+  return null;
+}
+function panelExplee() {
+  const C = S.clientes; const list = C.clientes.filter((c) => c.explee);
+  const sinOp = C.ganados_explee.filter((g) => !list.some((c) => c.pipeline_id === g.pipeline_id));
+  const item = (name, pill, cls, lines, file) => `<div class="task" style="grid-template-columns:minmax(0,1fr)"><div>${file ? `<button class="who" data-open="${esc(file)}">${esc(name)}</button>` : `<strong>${esc(name)}</strong>`}
+      <div class="chips" style="margin-top:4px"><span class="pill ${cls}">${esc(pill)}</span>${lines.filter(Boolean).map((l) => `<span class="stamp">${esc(l)}</span>`).join("")}</div></div></div>`;
+  const rows = list.map((c) => item(c.nombre, c.estado, "ok", ["1a operación " + fmtDate(c.primera_factura), c.explee], fichaFor(c.nombre, c.pipeline_id)?.file))
+    + sinOp.map((g) => item(titleCase(g.nombre), "sin primera operación", "warn", ["ganado en pipeline " + fmtDate(g.ganado_en), g.campana, (g.estado_operativo || "").replace(/_/g, " ").toLowerCase()], fichaFor(g.nombre, g.pipeline_id)?.file));
+  return `<section class="panel" style="--c:${SEC.explee.color}"><h2>Clientes nuevos de Explee <span>${fmtInt(C.cohorte_explee)} cuentas de la cohorte</span></h2>
+    ${list.length ? "" : `<p class="note" style="margin:0 0 6px">Todavía ningún cliente con primera operación facturada viene de Explee.</p>`}${rows}</section>`;
+}
+function vClientes() {
+  const pend = clientesPending(); const D = D_cli();
+  const hd = head("clientes", "Clientes nuevos", "Nuevos y recuperados del año según Ganados de OGA. Primera operación = primera factura.",
+    refreshBtn("clientes", S.loadingClientes, S.clientes?.publicado ? "corte OGA " + esc(stampTime(S.clientes.publicado)) : ""));
+  if (pend || !D) return hd + (pend || "");
+  const { C, R, meta, year, total, acum, anual } = D; const mesActual = Number(today().slice(5, 7));
+  const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"], MESL = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  const ganados = C.clientes.filter((c) => c.estado !== "referencia abierta" && c.primera_factura?.startsWith(year));
+  const porMes = MES.map((_, i) => ganados.filter((c) => Number(c.primera_factura.slice(5, 7)) === i + 1));
+  const cs = (title, list, sub) => spec("clientes", title, sub, CCOLS, cRows(list.slice().sort((a, b) => (b.primera_factura || "").localeCompare(a.primera_factura || ""))));
+  const maxM = Math.max(meta, ...porMes.map((m) => m.length)) || 1;
+  const W = 640, H = 180, pl = 28, pb = 24, pt = 16, cw = (W - pl) / 12, yv = (v) => pt + (H - pt - pb) * (1 - v / maxM);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block" role="img" aria-label="Nuevos y recuperados por mes contra la meta">`;
+  svg += `<line x1="${pl}" x2="${W}" y1="${yv(meta)}" y2="${yv(meta)}" stroke="var(--magenta)" stroke-dasharray="4 3"/><text x="${pl - 5}" y="${yv(meta) + 4}" text-anchor="end" font-size="10" fill="var(--magenta)" font-family="JetBrains Mono, monospace">${meta}</text>`;
+  porMes.forEach((list, i) => { const n = list.filter((c) => c.estado === "nuevo").length, r = list.length - n, x = pl + i * cw + cw * 0.2, w = cw * 0.6, future = i + 1 > mesActual;
+    const at = list.length ? dattr(cs(`${MESL[i]} ${year}`, list, `${n} nuevos y ${r} recuperados con primera operación en el mes`)) : "";
+    svg += `<g ${at} ${at ? `role="button" tabindex="0" style="cursor:pointer"` : ""}><rect x="${pl + i * cw}" y="${pt}" width="${cw}" height="${H - pt}" fill="transparent"/>`;
+    if (n) svg += `<rect x="${x}" y="${yv(n)}" width="${w}" height="${H - pb - yv(n)}" fill="var(--green)" fill-opacity=".85"/>`;
+    if (r) svg += `<rect x="${x}" y="${yv(n + r)}" width="${w}" height="${yv(n) - yv(n + r)}" fill="var(--green)" fill-opacity=".22" stroke="var(--green)"/>`;
+    if (n + r) svg += `<text x="${x + w / 2}" y="${yv(n + r) - 5}" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-family="JetBrains Mono, monospace">${n + r}</text>`;
+    svg += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)" opacity="${future ? 0.45 : 1}" font-family="JetBrains Mono, monospace">${MES[i]}</text></g>`; });
+  svg += `</svg>`;
+  const byResp = [...groupBy(C.clientes.filter((c) => c.estado !== "referencia abierta"), (c) => titleCase(c.responsable || vendedorPorRFC().get(c.rfc) || "Sin responsable").split(" (")[0])].sort((a, b) => b[1].length - a[1].length).slice(0, 7);
+  const f = S.clFiltro;
+  const list = C.clientes.filter((c) => f === "todos" || c.estado === f).sort((a, b) => (b.primera_factura || "").localeCompare(a.primera_factura || "") || (b.primera_referencia || "").localeCompare(a.primera_referencia || ""));
+  const rows = cRows(list);
+  const origen = (c) => c.explee ? `<span class="pill ok">Explee</span>` : c.origen === "PIPELINE" ? `<span class="pill">pipeline</span>` : `<span class="stamp">sin pipeline</span>`;
+  const deEx = C.clientes.filter((c) => c.explee);
+  return hd + `<section class="hud">
+    ${tile("Nuevos", fmtInt(R.nuevos), "primera operación de la historia", { cls: "good", drill: cs("Nuevos", C.clientes.filter((c) => c.estado === "nuevo"), "Primera operación facturada de su historia en este año") })}
+    ${tile("Recuperados", fmtInt(R.recuperados), "más de 12 meses sin operar", { drill: cs("Recuperados", C.clientes.filter((c) => c.estado === "recuperado"), "Volvieron a facturar tras más de 12 meses") })}
+    ${tile("Contra meta a la fecha", `${total}<span style="font-size:18px;color:var(--muted)">/${acum}</span>`, `meta ${meta}/mes · ${anual} al año`, { cls: total < acum ? "warn" : "good", drill: spec("clientes", "Avance mensual contra meta", `Meta de ${meta} por mes`, [["mes", "Mes", "strong"], ["n", "Nuevos", "num"], ["r", "Recuperados", "num"], ["t", "Total", "num"], ["dif", "Contra meta", "num"]],
+      porMes.slice(0, mesActual).map((l, i) => { const n = l.filter((c) => c.estado === "nuevo").length; return { mes: MESL[i], n, r: l.length - n, t: l.length, dif: l.length - meta, _drill: l.length ? () => cs(`${MESL[i]} ${year}`, l, "Primera operación en el mes") : null }; })) })}
+    ${tile("En camino", fmtInt(R.referencias_abiertas), "referencia abierta, sin factura", { drill: cs("En camino", C.clientes.filter((c) => c.estado === "referencia abierta"), "Ya tienen referencia abierta en el año pero aún sin factura") })}
+    ${ring(total / anual, "Avance anual", `${total} de ${anual} · ${fmtPct(acum / anual)} del año transcurrido`, { drill: cs("Nuevos y recuperados del año", ganados, "Todo lo que cuenta para la meta") })}
+  </section>
+  <section class="hud-2">
+    ${hbars("Por responsable", byResp.map(([k, l]) => ({ label: k, n: l.length, color: SEC.clientes.color, drill: cs(k, l, "Nuevos, recuperados y en camino") })))}
+    ${segbar("Origen", [{ label: "Con pipeline", n: C.clientes.filter((c) => c.origen === "PIPELINE" && !c.explee).length, color: "var(--cyan)", drill: cs("Con pipeline", C.clientes.filter((c) => c.origen === "PIPELINE" && !c.explee), "Llegaron por el pipeline comercial") },
+      { label: "Sin pipeline", n: C.clientes.filter((c) => c.origen !== "PIPELINE" && !c.explee).length, color: "var(--steel)", drill: cs("Sin pipeline", C.clientes.filter((c) => c.origen !== "PIPELINE" && !c.explee), "Operaron sin pasar por el pipeline") },
+      { label: "Explee", n: deEx.length, color: "var(--magenta)", drill: cs("De Explee", deEx, "Cuentas de la cohorte de campañas") }],
+      `${C.ganados_explee.length ? C.ganados_explee.length + " ganado de Explee aún sin operación" : ""}`)}
+  </section>
+  <div class="split">
+    <section class="panel"><h2>Por mes <span>clic en un mes para ver sus clientes · línea: meta</span></h2><div class="tbl-wrap">${svg}</div></section>
+    ${panelExplee()}
+  </div>
+  <div class="chips">${[["todos", "Todos"], ["nuevo", "Nuevos"], ["recuperado", "Recuperados"], ["referencia abierta", "En camino"]].map(([k, l]) => `<button class="chip" data-cl="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
+  <section class="panel"><div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Tipo</th><th>1a operación</th><th>1a referencia</th><th class="r">Ops ${esc(year)}</th><th>Responsable</th><th>Origen</th></tr></thead><tbody>
+    ${rows.map((c) => `<tr class="${c._file ? "clickable" : ""}" ${c._file ? `data-open="${esc(c._file)}"` : ""}><td><strong>${esc(c.nombre)}</strong></td><td><span class="pill ${PILL[c.estado] || ""}">${esc(c.estado)}</span></td>
+      <td class="num">${fmtDate(c.primera_factura)}</td><td class="num">${fmtDate(c.primera_referencia)}</td><td class="r num">${fmtInt(c.operaciones)}</td>
+      <td>${esc(c.resp)}</td><td>${origen(c)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">${esc(C.regla || "")} Recuperado: primera factura del año después de más de 12 meses sin operar. Las filas con ficha en la bóveda se abren con clic.</p></section>`;
+}
+
+/* ---------- Explee ---------- */
+function trendSVG(hist) {
+  if (!hist?.length) return "";
+  const W = 640, H = 200, pl = 44, pr = 60, pt = 22, pb = 34;
+  const maxG = Math.max(...hist.map((h) => h.gasto_usd || 0)) * 1.1 || 1;
+  const cpc = hist.map((h) => (h.en_oga ? h.gasto_usd / h.en_oga : null));
+  const maxC = Math.max(...cpc.filter((v) => v != null)) * 1.25 || 1;
+  const bw = Math.min(56, (W - pl - pr) / hist.length * 0.5);
+  const x = (i) => pl + 40 + (W - pl - pr - 80) * (hist.length === 1 ? 0.5 : i / (hist.length - 1));
+  const yG = (v) => pt + (H - pt - pb) * (1 - v / maxG), yC = (v) => pt + (H - pt - pb) * (1 - v / maxC);
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block" role="img" aria-label="Gasto acumulado y costo por cuenta en OGA por corte">`;
+  for (const t of [0, 0.5, 1].map((f) => maxG / 1.1 * f)) s += `<line x1="${pl}" x2="${W - pr}" y1="${yG(t)}" y2="${yG(t)}" stroke="var(--line)"/><text x="${pl - 6}" y="${yG(t) + 4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="JetBrains Mono, monospace">$${Math.round(t)}</text>`;
+  hist.forEach((h, i) => {
+    s += `<rect x="${x(i) - bw / 2}" y="${yG(h.gasto_usd)}" width="${bw}" height="${H - pb - yG(h.gasto_usd)}" fill="var(--magenta)" fill-opacity=".18" stroke="var(--magenta)" stroke-width="1"/>`;
+    s += `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="JetBrains Mono, monospace">${esc(h.fecha.slice(5))} · ${h.citas ?? 0} citas</text>`;
+  });
+  const pts = cpc.map((v, i) => v == null ? null : [x(i), yC(v)]).filter(Boolean);
+  if (pts.length > 1) s += `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="var(--cyan)" stroke-width="2"/>`;
+  pts.forEach((p, i) => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--cyan)"/><text x="${p[0] + bw / 2 + 6}" y="${p[1] + 4}" font-size="10.5" fill="var(--cyan)" font-family="JetBrains Mono, monospace">$${cpc.filter((v) => v != null)[i].toFixed(1)}</text>`; });
+  return s + `</svg>`;
+}
+function cohortSpec(title, sub, ids) {
+  const rows = ids.map((id) => { const f = fichaFor(null, id); return f ? { ...f, oga: id, _file: f.file } : { name: `OGA ${id}`, estado: null, siguiente: "Sin ficha en la bóveda", vence: null, oga: id }; })
+    .map((r) => { const n = r._file ? tasksOf(r._file).length : 0; return n ? { ...r, _drill: () => spec("explee", r.name, "Pendientes abiertos en la ficha", TCOLS, tRows(tasksOf(r._file)), { file: r._file }) } : r; });
+  return spec("explee", title, sub, [["name", "Ficha", "strong"], ["estado", "Estado", "pill"], ["siguiente", "Siguiente paso", "text"], ["vence", "Vence", "due"], ["oga", "OGA", "num"]], rows,
+    { note: "Cuentas de la cohorte de Explee cruzadas con las fichas por el número OGA que cita cada ficha." });
+}
+function vExplee() {
+  const hd = head("explee", "Explee · carril B", "Lo invertido en campañas frías contra lo que llega a OGA. Sólo lectura.", refreshBtn("explee", S.loadingExplee, S.explee ? "consultado " + esc(stampTime(S.explee.consultado)) : ""));
+  if (!S.explee) return hd + (S.exError ? `<div class="state">No se pudo leer el embudo: ${esc(S.exError)}</div>` : `<div class="state"><span class="spin"></span>Consultando Explee y OGA (unos 10 s)…</div>`);
+  const E = S.explee, em = E.embudo;
+  if (!em) return hd + `<div class="state">El embudo no respondió: ${esc(E.embudo_error || "")}</div>`;
+  const b = em.total_b, a = em.carril_a || {};
+  const saldo = E.saldo?.result?.usd; const proj = E.proyectos?.result?.projects?.[0];
+  const camps = (em.campanas || []).filter((c) => c.toques);
+  const ids = [...new Set((em.campanas || []).flatMap((c) => c.cuentas_oga || []))];
+  const cohort = cohortSpec("Cuentas en OGA", "Prospectos de la cohorte de Explee dados de alta en OGA", ids);
+  const ganados = spec("explee", "Ganados de Explee", "Ganados comerciales en el pipeline atribuibles a la cohorte", [["nombre", "Cuenta", "strong"], ["campana", "Campaña", "text"], ["ganado_en", "Ganado", "date"], ["primera_factura", "1a factura", "date"], ["est", "Estado operativo", "text"]],
+    (S.clientes?.ganados_explee || []).map((g) => ({ ...g, nombre: titleCase(g.nombre), est: (g.estado_operativo || "").replace(/_/g, " ").toLowerCase(), _file: fichaFor(g.nombre, g.pipeline_id)?.file })),
+    { empty: S.clientes ? "Ningún ganado de la cohorte todavía." : "Aún se está leyendo Ganados de OGA; vuelve a abrir en unos segundos." });
+  const byCamp = (key, label) => spec("explee", label, "Desglose por campaña: el embudo no guarda el detalle por persona en este paso", [["campana", "Campaña", "strong"], ["v", label, "num"], ["toques", "Toques", "num"], ["gasto_usd", "Gasto", "usd"]],
+    camps.map((c) => ({ ...c, v: c[key], _drill: (c.cuentas_oga || []).length ? () => cohortSpec(`Cuentas en OGA · ${c.campana}`, "Cohorte de esta campaña", c.cuentas_oga) : null })));
+  const steps = [["Toques enviados", "toques"], ["Respuestas", "respuestas"], ["Hot según Explee", "hot_explee"], ["Cuentas en OGA", "en_oga", cohort], ["Hitos de cita", "citas"], ["Reuniones realizadas", "reuniones"], ["Ganados comerciales", "ganados", ganados], ["Adquisiciones atribuidas", "ganados_atribuidos"]];
+  const lmax = Math.log10((b.toques || 1) + 1);
+  const funnel = steps.map(([l, k, sp], i) => { const v = b[k]; const prev = i ? b[steps[i - 1][1]] : null; const pct = prev ? v / prev : null; const at = dattr(sp || byCamp(k, l));
+    return `<button class="frow drill ${v ? "" : "zero"}" ${at}><span class="lbl">${l}</span><span class="bar"><i style="width:${v ? Math.max(1.5, Math.log10(v + 1) / lmax * 100) : 1.5}%"></i></span>
+      <span class="v">${fmtInt(v)}</span><span class="c">${pct == null ? "" : fmtPct(pct)}</span></button>`; }).join("");
+  const hist = E.historia || [];
+  return hd + `<section class="hud">
+    ${tile("Gasto acumulado", fmtUSD(b.gasto_usd), "sólo envíos", { drill: byCamp("gasto_usd", "Gasto") })}
+    ${tile("Por cuenta en OGA", fmtUSD(b.costo_interes), `${fmtInt(b.en_oga)} cuentas`, { drill: cohort })}
+    ${tile("Por hito de cita", fmtUSD(b.costo_cita), `${fmtInt(b.citas)} citas`, { drill: byCamp("citas", "Hitos de cita") })}
+    ${tile("Por adquisición", b.costo_ganado == null ? "—" : fmtUSD(b.costo_ganado), `${fmtInt(b.ganados_atribuidos)} atribuidas`, { cls: b.ganados_atribuidos ? "" : "bad", drill: ganados })}
+    ${tile("Saldo Explee", fmtUSD(saldo), proj ? "presupuesto " + fmtUSD(proj.daily_budget_usd) + "/día" : "", { cls: saldo < 0 ? "bad" : "" })}
+    ${ring(b.respuestas ? b.en_oga / b.respuestas : null, "De respuesta a OGA", `${fmtInt(b.en_oga)} de ${fmtInt(b.respuestas)} respuestas`, { drill: cohort })}
+  </section>
+  <div class="split">
+    <section class="panel"><h2>Embudo acumulado <span>escala log · % contra el paso anterior · clic para el detalle</span></h2><div class="funnel">${funnel}</div>
+      <p class="note">${b.atribucion_pendiente ? `${b.atribucion_pendiente} ganado con atribución pendiente. ` : ""}${b.cohorte_verificada ? "" : "Cohorte aún sin verificar. "}${esc(em.definicion || "")}</p></section>
+    <section class="panel"><h2>Carril A frente a B</h2><div class="tbl-wrap"><table><thead><tr><th></th><th class="r">A · correo propio</th><th class="r">B · Explee</th></tr></thead><tbody>
+      <tr><td>Toques</td><td class="r num">${fmtInt(a.toques)}</td><td class="r num">${fmtInt(b.toques)}</td></tr>
+      <tr><td>Respondieron</td><td class="r num">${fmtInt(a.respondieron)}</td><td class="r num">${fmtInt(b.respuestas)}</td></tr>
+      <tr><td>En OGA</td><td class="r num">${fmtInt(a.en_oga)}</td><td class="r num">${fmtInt(b.en_oga)}</td></tr>
+      <tr><td>Citas</td><td class="r num">${fmtInt(a.citas)}</td><td class="r num">${fmtInt(b.citas)}</td></tr>
+      <tr><td>Ganados</td><td class="r num">${fmtInt(a.ganados)}</td><td class="r num">${fmtInt(b.ganados)}</td></tr>
+      <tr><td>Gasto en dinero</td><td class="r num">US$0</td><td class="r num">${fmtUSD(b.gasto_usd)}</td></tr></tbody></table></div>
+      <p class="note">El carril A no cuesta dinero, pero sí tu tiempo; el B tampoco cuenta suscripción, créditos de datos ni tiempo.</p></section>
+  </div>
+  <section class="panel"><h2>Evolución por corte <span>barras: gasto acumulado · línea: costo por cuenta en OGA</span></h2>
+    <div class="tbl-wrap">${trendSVG(hist)}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Corte</th><th class="r">Gasto</th><th class="r">Toques</th><th class="r">Respuestas</th><th class="r">En OGA</th><th class="r">Citas</th><th class="r">US$/cuenta</th><th class="r">US$/cita</th><th>Fuente</th></tr></thead><tbody>
+    ${hist.slice().reverse().map((h) => `<tr><td class="num">${esc(h.fecha)}</td><td class="r num">${fmtUSD(h.gasto_usd)}</td><td class="r num">${fmtInt(h.toques)}</td><td class="r num">${fmtInt(h.respuestas)}</td>
+      <td class="r num">${fmtInt(h.en_oga)}</td><td class="r num">${fmtInt(h.citas)}</td><td class="r num">${h.en_oga ? fmtUSD(h.gasto_usd / h.en_oga) : "—"}</td>
+      <td class="r num">${h.citas ? fmtUSD(h.gasto_usd / h.citas) : "—"}</td><td class="stamp">${esc(h.fuente === "embudo" ? "embudo en vivo" : h.fuente)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">Se guarda un punto por día al consultar, fuera del repo. Los cortes del 5 y 20-nov son de las fichas; el del 20-nov cuenta 19 cuentas conciliadas, no el mismo cálculo de hoy.</p></section>
+  ${S.clientes?.clientes ? panelExplee() : `<section class="panel"><h2>Clientes nuevos de Explee</h2>${clientesPending() || ""}</section>`}
+  ${(em.avisos || []).length ? `<section class="panel" style="--c:var(--warn)"><h2>Avisos del embudo</h2><ul class="warns">${em.avisos.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></section>` : ""}
+  ${camps.length ? `<section class="panel"><h2>Por campaña <span>clic para ver su cohorte</span></h2><div class="tbl-wrap"><table><thead><tr><th>Campaña</th><th class="r">Gasto</th><th class="r">Toques</th><th class="r">En OGA</th><th class="r">Citas</th></tr></thead><tbody>
+    ${camps.map((c) => `<tr class="${(c.cuentas_oga || []).length ? "clickable" : ""}" ${(c.cuentas_oga || []).length ? dattr(cohortSpec(`Cuentas en OGA · ${c.campana}`, "Cohorte de esta campaña", c.cuentas_oga)) : ""}><td>${esc(c.campana)}</td><td class="r num">${fmtUSD(c.gasto_usd)}</td><td class="r num">${fmtInt(c.toques)}</td><td class="r num">${fmtInt(c.en_oga)}</td><td class="r num">${fmtInt(c.citas)}</td></tr>`).join("")}</tbody></table></div></section>` : ""}`;
+}
+
+/* ---------- Revisión semanal ---------- */
+const ETAPA_ORD = { "Prospecto": 0, "Contacto iniciado": 1, "Calificado": 2, "Cita / Diagnostico": 3, "Propuesta": 4, "Alta": 5, "Ganado": 6, "Perdido": -1 };
+const ABIERTA = (e) => (ETAPA_ORD[e] ?? 0) >= 1 && (ETAPA_ORD[e] ?? 0) <= 5;
+const mondayOf = (iso) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const fichaN = (file) => shortName(file.split("/").pop().replace(/\.md$/, ""));
+const dShort = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+const DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
+const HCOLS = [["hecha", "Cerrada", "date"], ["fichaN", "Ficha", "strong"], ["text", "Tarea", "text"], ["due", "Fecha comprometida", "date"]];
+const BCOLS = [["fecha", "Fecha", "date"], ["fichaN", "Ficha", "strong"], ["text", "Qué pasó", "text"]];
+const MCOLS = [["empresa", "Cuenta", "strong"], ["de", "Antes", "text"], ["a", "Ahora", "tag"], ["responsable", "Resp.", "text"], ["proxima", "Próxima acción", "text"]];
+const PCOLS = [["empresa", "Cuenta", "strong"], ["etapa", "Etapa", "tag"], ["responsable", "Resp.", "text"], ["proxima", "Próxima acción", "text"], ["fecha_proxima_accion", "Fecha", "due"], ["ultima_actividad", "Última actividad", "date"]];
+const hRows = (l) => l.map((h) => ({ ...h, fichaN: fichaN(h.file), _file: h.file }));
+function pRow(c) { const f = fichaFor(c.razon_social, c.id); return { ...c, empresa: titleCase(c.razon_social), proxima: c.proxima_accion || "", _file: f?.file }; }
+function cardInfo(id, live) { const c = live?.get(String(id)); const f = fichaFor(c?.razon_social, id);
+  return { empresa: c ? titleCase(c.razon_social) : f?.name || `OGA ${id}`, responsable: c?.responsable || "", proxima: c?.proxima_accion || "", _file: f?.file }; }
+
+function W_data(ws) {
+  const we = addDays(ws, 6), t = today(), inW = (d) => !!d && d >= ws && d <= we, L = S.local;
+  const fotos = L.semana?.fotos || [], cards = S.pipeline?.cards || null;
+  const live = cards ? new Map(cards.map((c) => [String(c.id), c])) : null;
+  const start = [...fotos].reverse().find((f) => f.fecha <= ws) || null;
+  const end = fotos.find((f) => f.fecha > we) || null;
+  const endEt = end ? end.etapas : live ? Object.fromEntries(cards.map((c) => [String(c.id), c.etapa])) : null;
+  let mov = [], movBase = null;
+  if (start && endEt) {
+    movBase = `del ${dShort(start.fecha)} ${end ? "a la foto del " + dShort(end.fecha) : "a OGA en vivo"}`;
+    for (const [id, a] of Object.entries(endEt)) { const de = start.etapas[id]; if (de === a) continue;
+      const kind = de == null ? "nueva" : a === "Ganado" ? "ganado" : a === "Perdido" ? "perdido" : (ETAPA_ORD[a] ?? 0) > (ETAPA_ORD[de] ?? 0) ? "avance" : "retroceso";
+      mov.push({ id, de: de || "—", a, kind, ...cardInfo(id, live) }); }
+  } else if (cards) {
+    movBase = "por fecha de entrada a la etapa (sin foto previa)";
+    mov = cards.filter((c) => inW(c.entrada_etapa)).map((c) => ({ id: c.id, de: "?", a: c.etapa, kind: c.etapa === "Ganado" ? "ganado" : c.etapa === "Perdido" ? "perdido" : "avance", ...cardInfo(c.id, live) }));
+  }
+  const bit = (L.historial || []).filter((h) => inW(h.fecha) && inAmb(h.file, "trabajo")).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const ganados = (S.clientes?.clientes || []).filter((c) => c.estado !== "referencia abierta" && inW(c.primera_factura));
+  return { ws, we, t, inW, start, end, movBase, mov, live: !!cards, cards: cards || [],
+    hechas: (L.hechas || []).filter((h) => inW(h.hecha) && inAmb(h.file, "trabajo")).sort((a, b) => b.hecha.localeCompare(a.hecha)),
+    vencidas: tasksAmb("trabajo").filter((x) => inW(x.due) && x.due < t).sort(byDue),
+    bit, tocadas: new Set(bit.map((h) => h.file)).size,
+    nuevas: (cards || []).filter((c) => inW(c.creado)),
+    ganados, clientesListos: !!S.clientes?.clientes };
+}
+function delta(now, prev) {
+  if (prev == null) return "";
+  const d = now - prev; if (!d) return `<span class="stamp">igual que la semana anterior</span>`;
+  return `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}</span> <span class="stamp">vs ${prev} la anterior</span>`;
+}
+function vSemana() {
+  const t = today(), off = S.semOff || 0, ws = addDays(mondayOf(t), -7 * off), W = W_data(ws), P = W_data(addDays(ws, -7));
+  const sec = "semana", current = off === 0;
+  const avances = W.mov.filter((m) => m.kind === "avance" || m.kind === "ganado");
+  const label = `${dShort(W.ws)} al ${dShort(W.we)}`;
+  const hs = (title, list, sub) => spec(sec, title, sub, HCOLS, hRows(list));
+  const bs = (title, list, sub) => spec(sec, title, sub, BCOLS, hRows(list));
+  const ms = (title, list, sub) => spec(sec, title, sub, MCOLS, list, { note: W.movBase ? "Comparación " + W.movBase + "." : "" });
+  const ps = (title, list, sub) => spec(sec, title, sub, PCOLS, list.map(pRow));
+  const nav = `<div class="chips"><button class="chip" data-sem="1">‹ Anterior</button><span class="chip" aria-pressed="true">${esc(current ? "Esta semana" : "Semana del " + label)}</span>
+    <button class="chip" data-sem="-1" ${current ? "disabled" : ""}>Siguiente ›</button>${current ? "" : `<button class="chip" data-sem="0">Hoy</button>`}
+    <button class="btn ghost" data-act="pipeline" ${S.loadingPipeline ? "disabled" : ""}>${S.loadingPipeline ? `<span class="spin"></span>OGA` : "Actualizar OGA"}</button></div>`;
+  // Lo que viene
+  const vDesde = current ? t : addDays(ws, 7), vHasta = addDays(ws, 13), inV = (d) => !!d && d >= vDesde && d <= vHasta;
+  const tProx = S.local.tareas.filter((x) => inV(x.due)).sort(byDue);
+  const pProx = W.cards.filter((c) => ABIERTA(c.etapa) && inV(c.fecha_proxima_accion)).sort((a, b) => (ETAPA_ORD[b.etapa] - ETAPA_ORD[a.etapa]) || a.fecha_proxima_accion.localeCompare(b.fecha_proxima_accion));
+  const calientes = pProx.filter((c) => ETAPA_ORD[c.etapa] >= 3);
+  // Lo atorado (sólo tiene sentido con el estado de hoy)
+  const abiertas = W.cards.filter((c) => ABIERTA(c.etapa));
+  const sinAct = abiertas.filter((c) => !c.ultima_actividad || daysFrom(c.ultima_actividad, t) > 14);
+  const segV = abiertas.filter((c) => c.seguimiento_vencido), sinPaso = abiertas.filter((c) => c.sin_siguiente_paso);
+  const fichasQuietas = (S.local.fichas || []).filter((f) => f.tipo === "cliente" && f.fase === "prospecto" && ["en-curso", "esperando", "pendiente"].includes(f.estado) && (!f.ultimo_hist || daysFrom(f.ultimo_hist, t) > 14));
+  // Bitácora por día
+  const porDia = DIAS.map((d, i) => { const day = addDays(ws, i); return { label: `${d} ${day.slice(8)}`, day, list: W.bit.filter((h) => h.fecha === day) }; });
+  const kinds = [["avance", "Avanzaron", "var(--ok)"], ["ganado", "Ganadas", "var(--green)"], ["nueva", "Entraron al pipeline", "var(--cyan)"], ["retroceso", "Retrocedieron", "var(--warn)"], ["perdido", "Perdidas", "var(--bad)"]];
+  const destinos = [...groupBy(avances, (m) => m.a)].sort((a, b) => (ETAPA_ORD[b[0]] ?? 0) - (ETAPA_ORD[a[0]] ?? 0));
+  const tk = (h, extra) => `<div class="tick">${extra || `<span class="stamp" style="padding-top:2px">${esc(dShort(h.hecha || h.fecha))}</span>`}<button class="tk" data-open="${esc(h.file)}" style="grid-template-columns:minmax(0,1fr)"><span><strong>${esc(fichaN(h.file))}</strong><small>${esc(h.text)}</small></span></button></div>`;
+  const D = D_cli();
+  const yearLine = D ? `Año ${esc(D.year)}: <b>${D.total}</b> nuevos y recuperados contra meta de ${D.anual} (${D.R.nuevos} nuevos, ${D.R.recuperados} recuperados).` : "Año: consultando Ganados de OGA…";
+  const pend = (msg) => `<p class="note" style="margin:0">${msg}</p>`;
+  return head(sec, "Revisión semanal", `Semana del ${esc(label)}. Qué se logró, qué se atoró y qué viene, con la bóveda y el pipeline de OGA.`, nav)
+  + `<section class="hud">
+    ${tile("Tareas cerradas", W.hechas.length, delta(W.hechas.length, P.hechas.length), { cls: W.hechas.length ? "good" : "", drill: hs("Tareas cerradas", W.hechas, `Marcadas ✅ entre el ${label}`) })}
+    ${tile("Avances en pipeline", W.movBase ? avances.length : "—", W.movBase ? delta(avances.length, P.movBase ? P.mov.filter((m) => m.kind === "avance" || m.kind === "ganado").length : null) : "sin datos de OGA", { cls: avances.length ? "good" : "", drill: W.movBase ? ms("Avances en pipeline", avances, "Cuentas que subieron de etapa o se ganaron") : null })}
+    ${tile("Cuentas nuevas en pipeline", W.live ? W.nuevas.length : "—", W.live ? delta(W.nuevas.length, P.nuevas.length) : "sin datos de OGA", { drill: W.live ? ps("Cuentas nuevas en pipeline", W.nuevas, "Registradas en OGA esta semana") : null })}
+    ${tile("Primeras operaciones", W.clientesListos ? W.ganados.length : "—", W.clientesListos ? delta(W.ganados.length, P.ganados.length) : "consultando OGA", { cls: W.ganados.length ? "good" : "", drill: W.clientesListos ? spec(sec, "Primeras operaciones de la semana", "Nuevos y recuperados con primera factura en la semana", CCOLS, cRows(W.ganados)) : null })}
+    ${tile("Bitácora", W.bit.length, `${W.tocadas} fichas tocadas · ${delta(W.bit.length, P.bit.length)}`, { drill: bs("Bitácora de la semana", W.bit, "Entradas de Historial con fecha en la semana") })}
+    ${tile("Vencieron sin cerrar", W.vencidas.length, current ? "de esta semana, aún abiertas" : "siguen abiertas hoy", { cls: W.vencidas.length ? "bad" : "good", drill: spec(sec, "Vencieron sin cerrar", `Tareas con fecha del ${label} que siguen abiertas`, TCOLS, tRows(W.vencidas)) })}
+  </section>
+  <p class="note" style="margin:0">${yearLine}${W.movBase ? ` Movimientos de pipeline comparados ${esc(W.movBase)}.` : ""}</p>
+  <div class="split">
+    <section class="panel" style="--c:var(--ok)"><h2>Lo que se logró <span>${W.hechas.length} tareas · ${avances.length} avances</span></h2>
+      <div class="hud-2" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        ${W.movBase ? hbars("Movimientos de pipeline", kinds.map(([k, l, c]) => { const sel = W.mov.filter((m) => m.kind === k); return { label: l, n: sel.length, color: c, drill: ms(l, sel, "Cambios de etapa en OGA") }; })) : `<div class="tile">${pend("El pipeline de OGA aún no carga.")}</div>`}
+        ${hbars("Avanzaron a", destinos.map(([e, l]) => ({ label: e, n: l.length, color: "var(--ok)", drill: ms(`Avanzaron a ${e}`, l, "Etapa a la que llegaron") })))}
+      </div>
+      <div class="group-title" style="margin-top:14px">Tareas cerradas · ${W.hechas.length}</div>
+      ${W.hechas.slice(0, 8).map((h) => tk(h)).join("") || pend("Ninguna tarea marcada ✅ esta semana.")}
+      ${W.hechas.length > 8 ? `<button class="btn ghost" ${dattr(hs("Tareas cerradas", W.hechas, label))} style="margin-top:8px">Ver las ${W.hechas.length}</button>` : ""}
+      ${W.ganados.length ? `<div class="group-title">Primeras operaciones</div>${W.ganados.map((c) => `<div class="tick"><span class="pill ${PILL[c.estado]}">${esc(c.estado)}</span><span><strong>${esc(titleCase(c.nombre))}</strong><small>${esc(fmtDate(c.primera_factura))} · ${esc(titleCase(c.responsable || ""))}</small></span></div>`).join("")}` : ""}
+    </section>
+    <section class="panel" style="--c:var(--bad)"><h2>Lo que se atoró <span>estado de hoy</span></h2>
+      ${hbars("Pipeline activo en riesgo", [
+        { label: "Sin actividad en 14+ días", n: sinAct.length, color: "var(--bad)", drill: ps("Sin actividad en 14+ días", sinAct, "Cuentas abiertas (Contacto a Alta) sin actividad registrada en OGA") },
+        { label: "Seguimiento vencido", n: segV.length, color: "#ff7a8a", drill: ps("Seguimiento vencido", segV, "Según OGA") },
+        { label: "Sin siguiente paso", n: sinPaso.length, color: "var(--warn)", drill: ps("Sin siguiente paso", sinPaso, "Cuentas abiertas sin próxima acción en OGA") },
+        { label: "Fichas de prospecto quietas", n: fichasQuietas.length, color: "var(--steel)", drill: fichaSpec(sec, "Fichas de prospecto quietas", "Prospectos activos sin entrada de Historial en más de 14 días", fichasQuietas) },
+      ], W.live ? `${abiertas.length} cuentas abiertas en OGA` : "Esperando el pipeline de OGA")}
+      <div class="group-title" style="margin-top:14px">Vencieron sin cerrar · ${W.vencidas.length}</div>
+      ${W.vencidas.slice(0, 6).map((x) => tk(x, chk(x))).join("") || pend("Nada de esta semana quedó vencido.")}
+      ${W.vencidas.length > 6 ? `<button class="btn ghost" ${dattr(spec(sec, "Vencieron sin cerrar", label, TCOLS, tRows(W.vencidas)))} style="margin-top:8px">Ver las ${W.vencidas.length}</button>` : ""}
+    </section>
+  </div>
+  <section class="panel" style="--c:var(--cyan)"><h2>Lo que viene <span>${esc(dShort(vDesde))} al ${esc(dShort(vHasta))}</span></h2>
+    <div class="hud" style="margin-bottom:12px">
+      ${tile("Tareas con fecha", tProx.length, "en la bóveda", { drill: spec(sec, "Tareas que vienen", `Del ${dShort(vDesde)} al ${dShort(vHasta)}`, TCOLS, tRows(tProx)) })}
+      ${tile("Pasos en OGA", W.live ? pProx.length : "—", "próxima acción con fecha", { drill: W.live ? ps("Pasos que vienen en OGA", pProx, "Cuentas abiertas con próxima acción en el rango") : null })}
+      ${tile("Cita, propuesta o alta", W.live ? calientes.length : "—", "lo más cerca de ganarse", { cls: calientes.length ? "good" : "", drill: W.live ? ps("Cita, propuesta o alta", calientes, "Pasos de las etapas más avanzadas") : null })}
+    </div>
+    <div class="split" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div><div class="group-title">Más avanzadas primero</div>
+        ${pProx.slice(0, 7).map((c) => { const r = pRow(c); return `<div class="tick"><span class="due ${dueClass(c.fecha_proxima_accion)}">${esc(dueLabel(c.fecha_proxima_accion))}</span><${r._file ? `button class="tk" data-open="${esc(r._file)}"` : `span class="tk"`} style="grid-template-columns:minmax(0,1fr)"><span><strong>${esc(r.empresa)} <span class="carril">${esc(c.etapa)}</span></strong><small>${esc(c.proxima_accion || "")}</small></span></${r._file ? "button" : "span"}></div>`; }).join("") || pend(W.live ? "Sin pasos con fecha en OGA." : "Esperando el pipeline de OGA.")}</div>
+      <div><div class="group-title">Tareas de la bóveda</div>
+        ${tProx.slice(0, 7).map((x) => tk({ ...x, fecha: x.due }, chk(x))).join("") || pend("Sin tareas con fecha en el rango.")}</div>
+    </div>
+  </section>
+  <section class="panel" style="--c:${SEC.semana.color}"><h2>Bitácora <span>${W.bit.length} entradas de Historial · clic en un día</span></h2>
+    ${colchart("Entradas por día", porDia.map((d) => ({ label: d.label, n: d.list.length, color: SEC.semana.color, drill: d.list.length ? bs(`Bitácora del ${dShort(d.day)}`, d.list, DIAS[porDia.indexOf(d)]) : null })))}
+    ${porDia.filter((d) => d.list.length).reverse().map((d) => `<div class="group-title">${esc(d.label)} · ${d.list.length}</div>${d.list.slice(0, 5).map((h) => tk(h, `<span></span>`)).join("")}${d.list.length > 5 ? `<button class="btn ghost" ${dattr(bs(`Bitácora del ${dShort(d.day)}`, d.list, ""))}>Ver las ${d.list.length}</button>` : ""}`).join("") || pend("Sin entradas de Historial en esta semana.")}
+  </section>`;
+}
+
+/* ---------- Proyectos y áreas ---------- */
+function vProyectos() {
+  const P = D_proy(), t = today();
+  const order = { "en-curso": 0, esperando: 1, pendiente: 2, pausado: 3, referencia: 4, cerrado: 5 };
+  const fs = (title, list, sub) => fichaSpec("proyectos", title, sub, list.slice().sort(byDue));
+  const est = (amb) => ESTADOS.concat([["referencia", "var(--violet)"]]).map(([e, c]) => { const l = P.list.filter((x) => (x.ambito || "trabajo") === amb && x.estado === e); return { label: e.replace("-", " "), n: l.length, color: c, drill: fs(`${amb === "trabajo" ? "Trabajo" : "Personal"} · ${e.replace("-", " ")}`, l, "Proyectos y áreas") }; });
+  const table = (amb) => { const rows = P.list.filter((x) => (x.ambito || "trabajo") === amb).sort((a, b) => (order[a.estado] ?? 9) - (order[b.estado] ?? 9) || (a.vence || "9").localeCompare(b.vence || "9"));
+    return `<section class="panel"><h2>${amb === "trabajo" ? "Trabajo" : "Personal"} <span>${rows.length} fichas</span></h2><div class="tbl-wrap"><table>
+      <thead><tr><th>Ficha</th><th>Estado</th><th>Siguiente</th><th>Vence</th><th>Revisión</th></tr></thead><tbody>
+      ${rows.map((x) => `<tr class="clickable" data-open="${esc(x.file)}"><td><strong>${esc(x.name)}</strong><br><span class="stamp">${esc(x.tipo)}</span></td>
+        <td><span class="pill ${PILL[x.estado] || ""}">${esc(x.estado || "—")}</span></td><td>${esc(x.siguiente || "")}</td>
+        <td><span class="due ${dueClass(x.vence)}">${esc(dueLabel(x.vence))}</span></td><td class="num stamp">${esc(x.revision || "—")}</td></tr>`).join("")}</tbody></table></div></section>`; };
+  return head("proyectos", "Proyectos y áreas", "Rumbo y siguiente paso de cada proyecto y área de Trabajo, del frontmatter. Lo personal vive en su hemisferio.")
+  + `<section class="hud">
+    ${tile("En curso", P.curso.length, "", { cls: "good", drill: fs("En curso", P.curso, "Proyectos y áreas activos") })}
+    ${tile("Esperando", P.esperando.length, "depende de alguien más", { cls: P.esperando.length ? "warn" : "", drill: fs("Esperando", P.esperando, "Fichas en espera de un tercero") })}
+    ${tile("Paso vencido", P.late.length, "", { cls: P.late.length ? "bad" : "good", drill: fs("Paso vencido", P.late, "El siguiente paso ya pasó") })}
+    ${tile("Sin revisar 21+ días", P.stale.length, "revisión vieja o vacía", { cls: P.stale.length ? "warn" : "", drill: fs("Sin revisar en más de 21 días", P.stale, "Campo «revision» del frontmatter") })}
+    ${ring(P.act.length ? 1 - P.late.length / P.act.length : null, "Rumbo al corriente", `${P.act.length - P.late.length} de ${P.act.length} activos sin paso vencido`, { drill: fs("Paso vencido", P.late, "Lo que baja el porcentaje") })}
+  </section>
+  <section class="hud-2">${segbar("Por estado", est("trabajo"))}</section>
+  ${table("trabajo")}`;
+}
+
+/* ---------- Buscar y Sistema ---------- */
+function vBuscar() {
+  const R = S.results, A = S.amb;
+  const mine = (R?.results || []).filter((r) => inAmb(r.path)), others = (R?.results || []).filter((r) => !inAmb(r.path));
+  const shown = S.otroLado ? [...mine, ...others] : mine;
+  const tag = (r) => { const a = ambOf(r.path); return a && a !== A ? `<span class="pill dim">${esc(HEMI[a]?.label || a)}</span>` : ""; };
+  const list = shown.map((r) => `<button class="result" data-open="${esc(r.path)}"><strong>${esc(r.title)} ${tag(r)}</strong><small>${esc(r.path)}</small><span>${esc((r.excerpt || "").replace(/\s+/g, " "))}</span></button>`).join("");
+  const more = others.length ? `<button class="chip" data-otro="1" aria-pressed="${S.otroLado}" style="--c:${HEMI[A === "trabajo" ? "personal" : "trabajo"].color}">${S.otroLado ? "Ocultar" : "Ver"} ${others.length} de ${A === "trabajo" ? "Personal" : "Trabajo"}</button>` : "";
+  return head("buscar", `Buscar · ${HEMI[A].label}`, "Texto completo sobre la bóveda, filtrado al hemisferio activo. Atajos: ⌘K aquí, ⌥⇧B desde cualquier app.", hemiSwitch())
+  + `<form class="search" id="search-form"><input id="search-q" type="search" placeholder="Cliente, persona, tema…" value="${esc(S.query)}" autocomplete="off"><button class="btn" type="submit">Buscar</button></form>
+  <section class="panel">${S.searching ? `<div class="state"><span class="spin"></span>Buscando…</div>` : R == null ? `<div class="state">Escribe un nombre o tema y presiona Enter.</div>`
+    : R.ok === false ? `<div class="state">La búsqueda falló: ${esc(R.error || R.message)}</div>` : (more ? `<div class="chips" style="margin-bottom:6px">${more}</div>` : "") + (list.join("") || `<div class="state">Sin resultados en ${esc(HEMI[A].label)} para «${esc(S.query)}».</div>`)}</section>`;
+}
+function vSistema() {
+  const L = S.local, sy = L.sync || {}; const ok = (sy.brain_sync || "").startsWith("ok");
+  const byDir = [...groupBy(L.fichas, (f) => f.file.split("/")[0])].sort((a, b) => b[1].length - a[1].length);
+  const tDir = [...groupBy(L.tareas, (x) => x.file.split("/")[0])].sort((a, b) => b[1].length - a[1].length);
+  const sinAmb = Object.entries(L.ambitos || {}).filter(([f, a]) => !a && !f.startsWith("07_ARCHIVE") && !/(Index|README)\.md$/.test(f)).map(([f]) => f);
+  const tHemi = [["trabajo", "Trabajo"], ["personal", "Personal"], [null, "Sin ámbito"]].map(([a, l]) => { const list = L.tareas.filter((x) => ambOf(x.file) === a);
+    return { label: l, n: list.length, color: a ? HEMI[a].color : "var(--dim)", drill: spec("sistema", `Tareas · ${l}`, a ? `Notas con ambito: ${a}` : "Notas sin campo ambito: salen en los dos hemisferios", TCOLS, tRows(list.slice().sort(byDue))) }; });
+  return head("sistema", "Sistema", "Estado de la bóveda en esta máquina.")
+  + `<section class="hud">
+    ${tile("brain-sync", ok ? "AL DÍA" : "REVISAR", esc(sy.brain_sync || ""), { cls: ok ? "good" : "bad" })}
+    ${tile("Sin publicar en la bóveda", fmtInt(sy.git_sin_commit_boveda), `${fmtInt(sy.git_sin_commit)} rutas sin commit en el repo`, { cls: sy.git_sin_commit_boveda ? "warn" : "" })}
+    ${tile("Fichas leídas", fmtInt(L.fichas.length), `${fmtInt(L.fichas.filter((f) => f.oga_id).length)} enlazadas a OGA`)}
+    ${tile("Sin ámbito", fmtInt(sinAmb.length), "notas activas sin «ambito» en el frontmatter", { cls: sinAmb.length ? "warn" : "good", drill: spec("sistema", "Notas sin ámbito", "Salen en los dos hemisferios hasta que se les ponga ambito: trabajo o personal", [["name", "Nota", "strong"], ["file", "Ruta", "text"]], sinAmb.map((f) => ({ name: f.split("/").pop().replace(/\.md$/, ""), file: f, _file: f }))) })}
+    ${tile("Tareas abiertas", fmtInt(L.tareas.length), "", { drill: spec("sistema", "Tareas abiertas", "Todas las casillas sin marcar de la bóveda", TCOLS, tRows(L.tareas.slice().sort(byDue))) })}
+  </section>
+  <section class="hud-2">
+    ${hbars("Fichas por carpeta", byDir.map(([d, l]) => ({ label: d, n: l.length, color: SEC.sistema.color, drill: fichaSpec("sistema", d, "Fichas con frontmatter en esta carpeta", l.slice().sort((a, b) => a.name.localeCompare(b.name, "es"))) })))}
+    ${hbars("Tareas por hemisferio", tHemi)}
+    ${hbars("Tareas por carpeta", tDir.map(([d, l]) => ({ label: d, n: l.length, color: SEC.hoy.color, drill: spec("sistema", d, "Tareas abiertas en esta carpeta", TCOLS, tRows(l.sort(byDue))) })))}
+  </section>
+  <section class="panel"><h2>Detalle</h2><div class="tbl-wrap"><table><tbody>
+    <tr><td>Máquina</td><td class="num">${esc(L.host)}</td></tr>
+    <tr><td>Último commit</td><td class="num">${esc(sy.ultimo_commit || "")}</td></tr>
+    <tr><td>Datos generados</td><td class="num">${esc(L.generado)}</td></tr>
+    <tr><td>Repositorio</td><td class="num">${esc(S.repo)}</td></tr></tbody></table></div>
+    <p class="note">La app sólo escribe en la bóveda al cerrar una tarea: marca ✅, anota el Historial y publica esa ficha con brain-publish. Nunca escribe en OGA ni Explee.</p></section>`;
+}
+
+/* ---------- Cerebro 3D ---------- */
+const Brain = (() => {
+  const BASE_YAW = -1.2;
+  let ok = null, renderer, scene, camera, group, pts, mat, sparkGeo, sparks = [], segs = [], segsBy = [], P, R, C, anchors = [], ov, octx, slot, stage, ro, raf = 0;
+  let t0 = performance.now(), lastT = 0, hover = -1, card = -1, drag = null, userYaw = 0, pitch = 0.08, ptr = null, ptrDirty = false, lastAct = null, ray, ndc;
+  // Hemisferio: el izquierdo (x>0, Trabajo) mira a la cámara con yaw 0; el derecho (Personal) con media vuelta.
+  let hemiYaw = 0, hemiT = 0, hm = 0, hmT = 0, lines = [], anchor6 = {};
+  const hemiOf = (a) => a === "personal" ? 1 : 0;
+
+  function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function dir() { const x = gauss(), y = gauss(), z = gauss(), l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }
+  const fold = (x, y, z) => Math.sin(x * 8.5 + Math.sin(y * 6.3) * 1.4) * Math.sin(y * 7.7 + Math.sin(z * 5.6) * 1.7) * Math.sin(z * 6.9 + Math.sin(x * 7.4) * 1.3);
+  function regionOf(x, y, z) {
+    if (y < -0.1 && z > -0.5 && z < 0.45 && Math.abs(x) > 0.4) return 5;
+    if (z > 0.58) return 0; if (z > 0.22) return 1; if (z > -0.08) return 2; if (z > -0.52) return 3; return 4;
+  }
+  function build() {
+    if (!window.THREE) return (ok = false);
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { return (ok = false); }
+    if (!renderer.getContext()) return (ok = false);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0);
+    scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50); camera.position.set(0, 0.35, 4.6); camera.lookAt(0, -0.18, 0);
+    group = new THREE.Group(); scene.add(group);
+    const cols = REGIONS.map((s) => new THREE.Color(s.color));
+    const pos = [], rg = [], sd = [];
+    const push = (x, y, z, r) => { pos.push(x, y, z); rg.push(r); sd.push(Math.random()); };
+    let guard = 0;
+    while (rg.length < 11500 && guard++ < 80000) {
+      const h = Math.random() < 0.5 ? -1 : 1; const [ux, uy, uz] = dir();
+      let lx = ux * 0.62; if (lx * h < 0) lx *= 0.55;
+      if (uy < 0.1 && uz > -0.3 && uz < 0.6 && lx * h > 0) lx += h * 0.05;
+      let y = uy * 0.64 + 0.06 * uz, z = uz * 0.98; if (y < -0.22) y = -0.22 + (y + 0.22) * 0.5;
+      let x = h * 0.37 + lx;
+      const f = fold(x, y, z); if (f < -0.22 && Math.random() < 0.78) continue;
+      const k = 1 + 0.055 * f - Math.random() * 0.045;
+      x = h * 0.37 + (x - h * 0.37) * k; y *= k; z *= k;
+      push(x, y, z, regionOf(x, y, z) + (h < 0 ? 7 : 0));
+    }
+    for (let i = 0; i < 2600;) { const [ux, uy, uz] = dir(); const x = ux * 0.46, y = uy * 0.21, z = uz * 0.3; const f = Math.sin(y * 62 + x * 3);
+      if (f < -0.2 && Math.random() < 0.8) continue; const k = 1 + 0.04 * f; push(x * k, -0.5 + y * k, -0.6 + z * k, 6); i++; }
+    for (let i = 0; i < 900; i++) { const t = Math.random(), a = Math.random() * Math.PI * 2, r = 0.13 * (1 - 0.3 * t) * (0.85 + Math.random() * 0.15);
+      push(Math.cos(a) * r, -0.35 - t * 0.78, -0.2 - t * 0.12 + Math.sin(a) * r * 0.8, 6); }
+    P = pos; R = rg; C = [];
+    for (const r of rg) { const c = cols[r]; C.push(c.r, c.g, c.b); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+    geo.setAttribute("aColor", new THREE.Float32BufferAttribute(C, 3));
+    geo.setAttribute("aRegion", new THREE.Float32BufferAttribute(R, 1));
+    geo.setAttribute("aSeed", new THREE.Float32BufferAttribute(sd, 1));
+    mat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uActive: { value: -1 }, uScan: { value: 9 }, uPx: { value: renderer.getPixelRatio() }, uHemi: { value: 0 } },
+      vertexShader: `attribute vec3 aColor; attribute float aRegion; attribute float aSeed;
+        uniform float uTime; uniform float uActive; uniform float uScan; uniform float uPx; uniform float uHemi;
+        varying vec3 vColor; varying float vA;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float wave = 0.5 + 0.5 * sin(uTime * 1.4 + aSeed * 6.2831 + position.z * 4.0 - position.y * 3.0);
+          float on = uActive < -0.5 ? 0.0 : 1.0 - step(0.5, abs(aRegion - uActive));
+          float dim = uActive < -0.5 ? 1.0 : mix(0.22, 1.0, on);
+          float scan = exp(-pow((position.y - uScan) * 9.0, 2.0));
+          float other = mix(step(6.5, aRegion), step(aRegion, 5.5), uHemi) * (1.0 - on);
+          vColor = mix(mix(aColor, vec3(0.36, 0.44, 0.58), other * 0.7), vec3(1.0), scan * 0.45 + on * 0.12);
+          vA = (0.22 + 0.38 * wave + scan * 0.6) * dim * (1.0 + on * 0.9) * mix(1.0, 0.3, other);
+          gl_PointSize = (2.0 + 2.6 * aSeed) * (1.0 + on * 0.35) * uPx * (4.6 / -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `varying vec3 vColor; varying float vA;
+        void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; float a = pow(1.0 - d * 2.0, 1.5); gl_FragColor = vec4(vColor, a * vA); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    pts = new THREE.Points(geo, mat); group.add(pts);
+    // Sinapsis: pares cercanos dentro de la misma región, con rejilla espacial.
+    const n = R.length, cell = 0.16, grid = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+    for (let i = 0; i < n; i++) { const k = key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+    for (let s = 0; s < 700; s++) {
+      const i = (Math.random() * n) | 0; const near = grid.get(key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])) || [];
+      for (let tries = 0; tries < 8; tries++) { const j = near[(Math.random() * near.length) | 0];
+        if (j == null || j === i || R[j] !== R[i]) continue; const d = Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]);
+        if (d > 0.05 && d < 0.2) { segs.push([i, j]); break; } }
+    }
+    segsBy = REGIONS.map((_, r) => segs.map((s, i) => R[s[0]] === r ? i : -1).filter((i) => i >= 0));
+    // Sinapsis en tres capas (Trabajo, Personal, cerebelo) para atenuar el hemisferio inactivo.
+    lines = ["trabajo", "personal", "both"].map((side) => {
+      const lp = [], lc = [];
+      for (const [i, j] of segs) { if (regHemi(R[i]) !== side) continue; lp.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], P[j * 3], P[j * 3 + 1], P[j * 3 + 2]); lc.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2], C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); }
+      const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute("color", new THREE.Float32BufferAttribute(lc, 3));
+      const ls = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+      group.add(ls); return { side, mat: ls.material }; });
+    // Chispas que viajan por las sinapsis.
+    const NS = Math.min(120, segs.length); const sp = new Float32Array(NS * 3), sc = new Float32Array(NS * 3);
+    sparks = Array.from({ length: NS }, () => ({ s: (Math.random() * segs.length) | 0, t: Math.random(), v: 0.5 + Math.random() * 1.1 }));
+    sparkGeo = new THREE.BufferGeometry(); sparkGeo.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sparkGeo.setAttribute("color", new THREE.BufferAttribute(sc, 3));
+    const tc = document.createElement("canvas"); tc.width = tc.height = 64; const tg = tc.getContext("2d"); const gr = tg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); tg.fillStyle = gr; tg.fillRect(0, 0, 64, 64);
+    group.add(new THREE.Points(sparkGeo, new THREE.PointsMaterial({ size: 0.075, map: new THREE.CanvasTexture(tc), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+    // Pedestal holográfico.
+    for (const [r, o] of [[1.0, 0.4], [1.25, 0.22], [1.55, 0.1]]) {
+      const g = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 129 }, (_, i) => { const a = i / 128 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r); }));
+      const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x3de8ff, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })); l.position.y = -1.22; scene.add(l);
+    }
+    // Anclas de cada región: centroide del lado visible, empujado hacia afuera.
+    const anchorOf = (r, side) => { let x = 0, y = 0, z = 0, c = 0;
+      for (let i = 0; i < n; i++) if (R[i] === r && P[i * 3] * side > 0.05) { x += P[i * 3]; y += P[i * 3 + 1]; z += P[i * 3 + 2]; c++; }
+      const v = new THREE.Vector3(x / c, y / c, z / c); const d = v.clone().sub(new THREE.Vector3(0, -0.15, 0)).normalize(); return v.add(d.multiplyScalar(0.08)); };
+    anchors = REGIONS.map((_, r) => anchorOf(r, regHemi(r) === "personal" ? -1 : 1));
+    anchor6 = { trabajo: anchors[6], personal: anchorOf(6, -1) };
+    hemiT = hemiYaw = hemiOf(S.amb) * Math.PI; hmT = hm = hemiOf(S.amb);
+    ray = new THREE.Raycaster(); ray.params.Points.threshold = 0.035; ndc = new THREE.Vector2();
+    const cv = renderer.domElement;
+    cv.setAttribute("aria-label", "Cerebro: arrastra para girar, clic en una región para abrir su sección"); cv.setAttribute("role", "img");
+    cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: userYaw, pitch, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch {} });
+    cv.addEventListener("pointermove", (e) => {
+      ptr = e; ptrDirty = true;
+      if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+      userYaw = drag.yaw + dx * 0.008; pitch = Math.max(-0.5, Math.min(0.6, drag.pitch + dy * 0.004));
+    });
+    cv.addEventListener("pointerup", (e) => { const d = drag; drag = null; if (d && !d.moved) { pick(e); if (hover >= 0) { const h = regHemi(hover); if (h !== "both" && h !== S.amb) setAmb(h); else go(REGIONS[hover].k); } } });
+    cv.addEventListener("pointerleave", () => { if (!drag) { ptr = null; hover = -1; } });
+    ov = document.createElement("canvas"); ov.className = "leaders"; octx = ov.getContext("2d");
+    return (ok = true);
+  }
+  function pick(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    group.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(pts)[0]; hover = hit ? R[hit.index] : -1;
+    renderer.domElement.style.cursor = hover >= 0 ? "pointer" : drag ? "grabbing" : "grab";
+  }
+  function size() {
+    if (!slot) return; const w = slot.clientWidth, h = slot.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.z = w / h < 1.15 ? 4.6 * 1.15 / (w / h) : 4.6; camera.updateProjectionMatrix();
+  }
+  function drawLeaders(act, t) {
+    const sr = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (ov.width !== Math.round(sr.width * dpr) || ov.height !== Math.round(sr.height * dpr)) { ov.width = Math.round(sr.width * dpr); ov.height = Math.round(sr.height * dpr); }
+    octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, sr.width, sr.height);
+    if (getComputedStyle(ov).display === "none") return;
+    const cr = renderer.domElement.getBoundingClientRect(); group.updateMatrixWorld();
+    stage.querySelectorAll(".node[data-reg]").forEach((n) => {
+      const i = +n.dataset.reg, col = REGIONS[i].color, on = act === i;
+      const a = (i === 6 ? anchor6[S.amb] : anchors[i]).clone().applyMatrix4(group.matrixWorld).project(camera);
+      const ax = cr.left - sr.left + (a.x + 1) / 2 * cr.width, ay = cr.top - sr.top + (1 - a.y) / 2 * cr.height;
+      const r = n.getBoundingClientRect(), leftSide = r.left + r.width / 2 - sr.left < ax;
+      const sx = (leftSide ? r.right : r.left) - sr.left, sy = r.top - sr.top + 24, ex = sx + (leftSide ? 22 : -22);
+      octx.strokeStyle = col; octx.globalAlpha = on ? 0.95 : act >= 0 ? 0.15 : 0.38; octx.lineWidth = on ? 1.6 : 1;
+      octx.beginPath(); octx.moveTo(sx, sy); octx.lineTo(ex, sy); octx.lineTo(ax, ay); octx.stroke();
+      octx.fillStyle = col; octx.globalAlpha = on ? 1 : 0.75; octx.beginPath(); octx.arc(ax, ay, on ? 3.6 : 2.4, 0, Math.PI * 2); octx.fill();
+      if (on && !reduceMotion) { const p = (t * 1.2) % 1; octx.globalAlpha = 0.6 * (1 - p); octx.beginPath(); octx.arc(ax, ay, 4 + p * 14, 0, Math.PI * 2); octx.stroke(); }
+    });
+    octx.globalAlpha = 1;
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (!slot?.isConnected) { stop(); return; }
+    const t = (now - t0) / 1000, dt = Math.min(0.05, t - lastT); lastT = t;
+    if (ptrDirty && ptr && !drag) { pick(ptr); ptrDirty = false; }
+    if (!drag) { userYaw *= 0.992; pitch += (0.08 - pitch) * 0.02; }
+    if (reduceMotion) { hemiYaw = hemiT; hm = hmT; } else { hemiYaw += (hemiT - hemiYaw) * Math.min(1, dt * 3.2); hm += (hmT - hm) * Math.min(1, dt * 3.6); }
+    group.rotation.y = BASE_YAW + hemiYaw + (reduceMotion ? 0 : Math.sin(t * 0.13) * 0.42) + userYaw; group.rotation.x = pitch;
+    mat.uniforms.uHemi.value = hm;
+    for (const l of lines) l.mat.opacity = l.side === "both" ? 0.16 : 0.16 * (0.2 + 0.8 * (l.side === "personal" ? hm : 1 - hm));
+    const act = hover >= 0 ? hover : card;
+    mat.uniforms.uActive.value = act; mat.uniforms.uTime.value = reduceMotion ? 0 : t; mat.uniforms.uScan.value = reduceMotion ? 9 : -1.3 + ((t * 0.22) % 1) * 2.4;
+    const pa = sparkGeo.attributes.position.array, ca = sparkGeo.attributes.color.array;
+    sparks.forEach((s, k) => {
+      if (!reduceMotion) s.t += s.v * dt;
+      if (s.t > 1) { s.t = 0; const pool = act >= 0 && Math.random() < 0.6 && segsBy[act]?.length ? segsBy[act] : null; s.s = pool ? pool[(Math.random() * pool.length) | 0] : (Math.random() * segs.length) | 0; }
+      const [i, j] = segs[s.s]; for (let d = 0; d < 3; d++) pa[k * 3 + d] = P[i * 3 + d] + (P[j * 3 + d] - P[i * 3 + d]) * s.t;
+      const vis = regHemi(R[i]) === "both" ? 1 : 0.15 + 0.85 * (regHemi(R[i]) === "personal" ? hm : 1 - hm);
+      const lit = (act < 0 || R[i] === act ? 1 : 0.15) * vis; for (let d = 0; d < 3; d++) ca[k * 3 + d] = (C[i * 3 + d] * 0.5 + 0.5) * lit;
+    });
+    sparkGeo.attributes.position.needsUpdate = true; sparkGeo.attributes.color.needsUpdate = true;
+    renderer.render(scene, camera); drawLeaders(act, t);
+    if (act !== lastAct) {
+      lastAct = act;
+      stage.querySelectorAll(".node[data-reg]").forEach((n) => n.classList.toggle("hot", +n.dataset.reg === act));
+      const ro2 = $("#readout");
+      if (ro2) { if (act >= 0) { const s = REGIONS[act], h = regHemi(act); ro2.style.setProperty("--rc", h !== "both" && h !== S.amb ? HEMI[h].color : s.color);
+          ro2.innerHTML = h !== "both" && h !== S.amb ? `${esc(HEMI[h].lado)} → <b>${esc(HEMI[h].label)}</b> · clic para girar` : `${esc(s.lobe)} → <b>${esc(s.label)}</b> · clic para entrar`; }
+        else ro2.textContent = "Arrastra para girar · clic en una región para entrar"; }
+    }
+  }
+  function mount() {
+    if (ok === null) build();
+    slot = $("#brain-slot"); stage = $("#stage"); if (!slot) return;
+    const ro2 = $("#readout");
+    if (!ok) { slot.classList.add("nogl"); if (ro2) ro2.textContent = "Sin WebGL: usa las tarjetas para entrar"; return; }
+    slot.prepend(renderer.domElement); stage.appendChild(ov); renderer.domElement.style.cursor = "grab";
+    ro?.disconnect(); ro = new ResizeObserver(size); ro.observe(slot); size(); lastAct = null;
+    if (!raf) { lastT = (performance.now() - t0) / 1000; raf = requestAnimationFrame(frame); }
+  }
+  function stop() { cancelAnimationFrame(raf); raf = 0; ro?.disconnect(); }
+  function setHemi(a) { hemiT = hemiOf(a) * Math.PI; hmT = hemiOf(a); userYaw = 0; lastAct = null; }
+  return { mount, stop, setCard: (i) => { card = i; }, setHemi };
+})();
+
+/* ---------- Cerrar tarea ---------- */
+const D0 = { task: null, busy: false, error: null };
+function openDone(key) {
+  const i = key.lastIndexOf("::"); const file = key.slice(0, i), line = Number(key.slice(i + 2));
+  const task = (S.local?.tareas || []).find((x) => x.file === file && x.line === line);
+  if (!task) return;
+  Object.assign(D0, { task, busy: false, error: null }); renderDone();
+}
+function renderDone() {
+  const L = $("#done-layer"); const t = D0.task;
+  if (!t) { L.hidden = true; L.innerHTML = ""; return; }
+  const f = fichaIndex().get(t.file);
+  const oga = f?.tipo === "cliente" && f.oga_id ? f.oga_id : null;
+  const nota = $("#done-nota")?.value ?? "";
+  L.hidden = false;
+  L.innerHTML = `<div class="zbg" data-dclose="1"></div><div class="dp" role="dialog" aria-modal="true" aria-label="Cerrar tarea">
+    <div class="eyebrow"><span class="dot"></span>Cerrar tarea</div><h2>¿Ya quedó?</h2>
+    <div class="what"><strong>${esc(shortName(t.ficha))}</strong><p>${esc(t.text)}</p><span class="stamp">${t.due ? "vencía " + esc(dueLabel(t.due)) : "sin fecha"}</span></div>
+    <label for="done-nota">Nota para el historial (opcional)<input id="done-nota" type="text" maxlength="240" autocomplete="off" placeholder="Ej. enviado por correo, quedó para el lunes…" value="${esc(nota)}" ${D0.busy ? "disabled" : ""}></label>
+    <p class="note" style="margin:0">Se marca ✅ con la fecha de hoy, se anota en el Historial de la ficha y se publica en GitHub. El resumen y el siguiente paso no cambian: revísalos si hace falta.</p>
+    ${oga ? `<div class="warn">Esta cuenta está en OGA (${esc(oga)}). La app no registra la actividad allá; si hay que moverla, pídeselo a Claude.</div>` : ""}
+    ${D0.error ? `<div class="err">${esc(D0.error)}</div>` : ""}
+    <div class="acts"><button class="x" data-dclose="1" ${D0.busy ? "disabled" : ""}>Cancelar</button>
+      <button class="btn" data-dgo="1" style="--c:var(--ok)" ${D0.busy ? "disabled" : ""}>${D0.busy ? `<span class="spin"></span>Publicando…` : "Marcar hecha y publicar"}</button></div></div>`;
+  if (!D0.busy && matchMedia("(pointer: fine)").matches) $("#done-nota")?.focus({ preventScroll: true });
+}
+function closeDone() { if (D0.busy) return; D0.task = null; renderDone(); }
+async function confirmDone() {
+  const t = D0.task; if (!t || D0.busy) return;
+  const nota = $("#done-nota")?.value || "";
+  D0.busy = true; D0.error = null; renderDone();
+  let r;
+  try { r = await runSnapshot("done -", JSON.stringify({ file: t.file, line: t.line, text: t.text, nota })); } catch (e) { r = { ok: false, error: e.message }; }
+  D0.busy = false;
+  if (!r.ok) { D0.error = r.error || "No se pudo cerrar la tarea."; if (r.guardado) loadLocal(); renderDone(); return; }
+  D0.task = null; renderDone();
+  S.local.tareas = S.local.tareas.filter((x) => x !== t);
+  for (const z of S.zoom) z.rows = z.rows.map((x) => x.file === t.file && x.line === t.line ? { ...x, _closed: true, due: x.due } : x);
+  render(); if (S.zoom.length) renderZoom(null, true); updateTray();
+  toast(`Hecha: ${shortName(t.ficha)}`, r.publicado || "publicada");
+  loadLocal();
+}
+function toast(msg, sub) {
+  document.querySelector(".toast")?.remove();
+  const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status");
+  el.textContent = msg; const s = document.createElement("small"); s.textContent = sub || ""; el.appendChild(s);
+  document.body.appendChild(el); setTimeout(() => el.remove(), 6000);
+}
+
+/* ---------- Ficha (cajón) ---------- */
+async function openFicha(path) {
+  const full = `${S.repo}/Example Vault/${path}`;
+  const d = document.createElement("aside"); d.className = "drawer"; d.setAttribute("aria-label", "Ficha");
+  d.innerHTML = `<header><div class="row"><h2>${esc(path.split("/").pop().replace(/\.md$/, ""))}</h2><button class="x" data-x>Cerrar</button></div>
+    <div class="row"><button class="x" data-edit>Abrir en editor</button><button class="x" data-finder>Mostrar en Finder</button><span class="stamp">${esc(path)}</span></div><div class="fm"></div></header>
+    <div class="doc"><div class="state"><span class="spin"></span>Leyendo…</div></div>`;
+  document.querySelector(".drawer")?.remove(); document.body.appendChild(d);
+  d.querySelector("[data-x]").onclick = () => d.remove();
+  d.querySelector("[data-edit]").onclick = () => S.desktop.shell.openPath(full).catch(() => {});
+  d.querySelector("[data-finder]").onclick = () => S.desktop.shell.showItemInFolder(full).catch(() => {});
+  let text;
+  try { text = await S.desktop.fs.readFile(full, "utf8"); } catch (e) { d.querySelector(".doc").innerHTML = `<div class="state">No se pudo leer: ${esc(e.message)}</div>`; return; }
+  let fm = "";
+  if (text.startsWith("---")) { const end = text.indexOf("\n---", 3); fm = text.slice(3, end); text = text.slice(text.indexOf("\n", end + 1) + 1); }
+  d.querySelector(".fm").innerHTML = fm.split("\n").filter((l) => /^\w+:/.test(l)).map((l) => { const i = l.indexOf(":"); return `<span>${esc(l.slice(0, i))} <b>${esc(l.slice(i + 1).trim().replace(/^"|"$/g, ""))}</b></span>`; }).join("");
+  text = text.replace(/```(tasks|dataview)[\s\S]*?```/g, "").replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (_, t, l) => `<a class="wl" data-wl="${esc(t.trim())}">${esc(l || t)}</a>`);
+  const html = window.marked ? marked.parse(text) : `<pre>${esc(text)}</pre>`;
+  d.querySelector(".doc").innerHTML = window.DOMPurify ? DOMPurify.sanitize(html, { ADD_ATTR: ["data-wl"] }) : `<pre>${esc(text)}</pre>`;
+  d.querySelectorAll("a[href]").forEach((a) => { if (!/^https:\/\//.test(a.getAttribute("href"))) a.removeAttribute("href"); else a.target = "_blank"; });
+}
+async function openWikiLink(name) {
+  const all = [...(S.local?.fichas || []), ...(S.local?.outputs || [])];
+  const hit = all.find((f) => f.file.split("/").pop().replace(/\.md$/, "") === name);
+  if (hit) return openFicha(hit.file);
+  try { const r = await runSnapshot("find -", name); const p = r.results?.find((x) => x.title === name)?.path || r.results?.[0]?.path; if (p) openFicha(p); } catch {}
+}
+
+/* ---------- Render ---------- */
+let current = (location.hash || "#inicio").slice(1);
+if (!SEC[current]) current = "inicio";
+function render() {
+  const root = $("#root");
+  if (!S.desktop) return;
+  DR = new Map();
+  const n = S.local ? overdueCount() : null;
+  const s = SEC[current];
+  const body = S.error && !S.local ? `<div class="state">No se pudo leer la bóveda: ${esc(S.error)}</div>`
+    : !S.local ? `<div class="state"><span class="spin"></span>Leyendo la bóveda…</div>`
+    : s.cat ? vVida(current)
+    : ({ inicio: vInicio, explee: vExplee, clientes: vClientes, pipeline: vPipeline, semana: vSemana, proyectos: vProyectos, buscar: vBuscar, sistema: vSistema }[current] || vHoy)();
+  const scroll = $("main")?.scrollTop || 0; const focusId = document.activeElement?.id; const sel = document.activeElement?.selectionStart;
+  root.innerHTML = `<div class="app"><nav class="rail" aria-label="Secciones">
+    <button class="brand" data-view="inicio"><span class="logo"></span><span><b>SECOND BRAIN</b><small>${S.local ? esc(S.local.host.replace(/\.local$/, "")) : "…"}</small></span></button>
+    ${hemiSwitch()}
+    ${SECS.filter((x) => !x.hidden && (x.amb === "both" || x.amb === S.amb)).map((x) => `<button class="nav" style="--c:${x.color}" data-view="${x.k}" ${x.k === current ? 'aria-current="page"' : ""}><i></i><span>${x.label}</span>${x.k === "hoy" && n ? `<span class="count">${n}</span>` : ""}</button>`).join("")}
+    <div class="foot">${S.local ? `<span>DATOS ${esc(new Date(S.local.generado).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }))}</span>` : ""}
+    <button data-act="reload" ${S.loadingLocal ? "disabled" : ""}>${S.loadingLocal ? "Leyendo…" : "Actualizar bóveda"}</button></div></nav>
+    <main><div class="${current === "inicio" && S.local ? "" : "view"}" style="--c:${s.color === "#e4ecf9" ? "var(--cyan)" : s.color}">${body}</div></main></div>`;
+  $("main").scrollTop = scroll;
+  if (focusId && focusId !== "zoom-q" && $("#" + focusId)) { const el = $("#" + focusId); el.focus(); try { el.setSelectionRange(sel, sel); } catch {} }
+  if (current === "inicio" && S.local) { Brain.mount(); tickClock(); } else Brain.stop();
+}
+function tickClock() { const c = $("#clock"); if (c) c.innerHTML = `${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}<small>HORA LOCAL</small>`; }
+function setAmb(a, quiet) {
+  if (!HEMI[a] || a === S.amb) return;
+  S.amb = a; store("amb", a); S.otroLado = false; Brain.setHemi(a);
+  if (quiet) return;
+  const s = SEC[current];
+  if (s.amb !== "both" && s.amb !== a) return go("inicio");
+  render(); updateTray();
+}
+function go(v) {
+  if (!SEC[v]) return;
+  if (SEC[v].view) { setAmb(SEC[v].amb, true); v = SEC[v].view; }
+  else if (SEC[v].amb !== "both" && SEC[v].amb !== S.amb) setAmb(SEC[v].amb, true);
+  current = v; history.replaceState(null, "", "#" + v); if (S.zoom.length) closeZoom();
+  if (v === "explee" && !S.explee && !S.loadingExplee) loadExplee();
+  if ((v === "explee" || v === "clientes" || v === "semana") && !S.clientes && !S.loadingClientes) loadClientes();
+  if (v === "semana" && !S.pipeline && !S.loadingPipeline) loadPipeline();
+  render(); const m = $("main"); if (m) m.scrollTop = 0;
+}
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (SEC[v] && v !== current) go(v); });
+if (SEC[current].view) { S.amb = SEC[current].amb; current = SEC[current].view; }
+else if (SEC[current].amb !== "both") S.amb = SEC[current].amb;
+
+document.addEventListener("click", (e) => {
+  const dn = e.target.closest("[data-done],[data-dclose],[data-dgo]");
+  if (dn) {
+    if (dn.dataset.done) { e.stopPropagation(); return openDone(dn.dataset.done); }
+    if (dn.dataset.dclose) return closeDone();
+    if (dn.dataset.dgo) return confirmDone();
+  }
+  const z = e.target.closest("[data-zclose],[data-zcrumb],[data-zback],[data-zsort],[data-zrow]");
+  if (z) {
+    if (z.dataset.zclose) return closeZoom();
+    if (z.dataset.zcrumb != null) return closeZoom(Number(z.dataset.zcrumb));
+    if (z.dataset.zback) return closeZoom(S.zoom.length - 2);
+    if (z.dataset.zsort) { const k = z.dataset.zsort; S.zoomSort = S.zoomSort?.k === k ? { k, dir: -S.zoomSort.dir } : { k, dir: 1 }; return renderZoom(null, true); }
+    const r = S.zoomRows[Number(z.dataset.zrow)];
+    if (r?._drill) return openZoom(r._drill(), z, true);
+    if (r?._file) return openFicha(r._file);
+    return;
+  }
+  const t = e.target.closest("[data-drill],[data-view],[data-open],[data-act],[data-sem],[data-cl],[data-hoy],[data-fase],[data-carril],[data-cerrados],[data-wl],[data-amb],[data-otro]");
+  if (!t) return;
+  const F = S.filters;
+  if (t.dataset.amb) return setAmb(t.dataset.amb);
+  if (t.dataset.otro) { S.otroLado = !S.otroLado; return render(); }
+  if (t.dataset.drill) return openZoom(DR.get(t.dataset.drill), t);
+  if (t.dataset.view) return go(t.dataset.view);
+  if (t.dataset.wl) { e.preventDefault(); return openWikiLink(t.dataset.wl); }
+  if (t.dataset.open) return openFicha(t.dataset.open);
+  if (t.dataset.act === "reload") return loadLocal();
+  if (t.dataset.act === "explee") return loadExplee();
+  if (t.dataset.act === "clientes") return loadClientes();
+  if (t.dataset.act === "pipeline") return loadPipeline();
+  if (t.dataset.sem != null) { const v = Number(t.dataset.sem); S.semOff = v === 0 ? 0 : Math.max(0, Math.min(8, S.semOff + v)); render(); const m = $("main"); if (m) m.scrollTop = 0; return; }
+  if (t.dataset.cl) { S.clFiltro = t.dataset.cl; return render(); }
+  if (t.dataset.hoy) F.hoy = t.dataset.hoy;
+  if (t.dataset.fase) F.fase = t.dataset.fase;
+  if (t.dataset.carril) F.carril = t.dataset.carril;
+  if (t.dataset.cerrados) F.cerrados = !F.cerrados;
+  store("filters", F); render();
+});
+document.addEventListener("pointerover", (e) => { const n = e.target.closest?.(".node[data-reg]"); Brain.setCard(n ? +n.dataset.reg : -1); });
+document.addEventListener("focusin", (e) => { const n = e.target.closest?.(".node[data-reg]"); Brain.setCard(n ? +n.dataset.reg : -1); });
+document.addEventListener("input", (e) => {
+  if (e.target.id === "pipe-q") { S.filters.q = e.target.value; store("filters", S.filters); render(); }
+  if (e.target.id === "zoom-q") { S.zoomQ = e.target.value; renderZoom(null, true); }
+});
+document.addEventListener("submit", (e) => { if (e.target.id === "search-form") { e.preventDefault(); search($("#search-q").value); } });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.id === "done-nota") { e.preventDefault(); return confirmDone(); }
+  if (e.key === "Escape" && D0.task) return closeDone();
+  if (e.key === "Escape") { const d = document.querySelector(".drawer"); if (d) return d.remove(); if (S.zoom.length) return closeZoom(S.zoom.length - 2); }
+  if (e.key === "Enter" && e.target.matches?.("g[data-drill]")) { e.preventDefault(); openZoom(DR.get(e.target.dataset.drill), e.target); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); go("buscar"); setTimeout(() => $("#search-q")?.focus(), 0); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "r") { e.preventDefault(); loadLocal(); }
+});
+
+/* ---------- Escritorio ---------- */
+function drawIcon(size = 256) {
+  const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); const s = size / 256;
+  g.fillStyle = "#04060d"; g.beginPath(); g.roundRect(16 * s, 16 * s, 224 * s, 224 * s, 52 * s); g.fill();
+  g.save(); g.translate(128 * s, 128 * s); g.rotate(Math.PI / 4);
+  g.shadowColor = "#3de8ff"; g.shadowBlur = 18 * s; g.strokeStyle = "#3de8ff"; g.lineWidth = 9 * s; g.strokeRect(-58 * s, -58 * s, 116 * s, 116 * s);
+  g.shadowColor = "#ff4fd8"; g.fillStyle = "#ff4fd8"; g.fillRect(-18 * s, -18 * s, 36 * s, 36 * s); g.restore();
+  return c.toDataURL("image/png");
+}
+function trayIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 36; const g = c.getContext("2d");
+  g.translate(18, 18); g.rotate(Math.PI / 4); g.strokeStyle = "#000"; g.lineWidth = 3; g.strokeRect(-10, -10, 20, 20); g.fillStyle = "#000"; g.fillRect(-4, -4, 8, 8);
+  return c.toDataURL("image/png");
+}
+async function updateTray() {
+  const D = S.desktop; if (!D || !S.local) return;
+  const o = overdueCount("trabajo"), pe = overdueCount("personal"), n = o + pe, FR = D_freno() || [];
+  const verFreno = () => { D.window.show(); setAmb("trabajo", true); go("inicio"); openZoom(frenoSpec(D_freno() || [])); };
+  const freno = !S.pipeline ? [{ label: "Pipeline: consultando OGA…", enabled: false }]
+    : FR.length ? [{ label: `⚑ ${FR.length} en Cita o Propuesta sin movimiento`, submenu: [...FR.slice(0, 12).map((c) => ({ label: `${c.empresa} · ${c.etapa === "Propuesta" ? "Propuesta" : "Cita"} · ${c.responsable} · ${c.por}`.slice(0, 90), click: verFreno })),
+        { type: "separator" }, { label: "Ver la lista en la app", click: verFreno }] }]
+    : [{ label: `Cita y Propuesta: todas con movimiento${nurtureCita().length ? ` (${nurtureCita().length} en nurture)` : ""}`, enabled: false }];
+  D.app?.dock?.setBadge(n ? String(n) : "").catch(() => {});
+  D.tray?.set({ icon: trayIcon(), title: [n ? String(n) : "", FR.length ? `⚑${FR.length}` : ""].filter(Boolean).join(" "), toolTip: `${o} Trabajo · ${pe} personal vencidas o para hoy · ${FR.length} cuentas frenadas`,
+    menu: [{ label: `Trabajo: ${o} vencidas o para hoy`, enabled: false }, { label: `Personal: ${pe} vencidas o para hoy`, enabled: false }, ...freno, { type: "separator" },
+      { label: "Abrir Second Brain", click: () => { D.window.show(); go("inicio"); } },
+      { label: "Hoy · Trabajo", click: () => { D.window.show(); setAmb("trabajo", true); go("hoy"); } },
+      { label: "Hoy · Personal", click: () => { D.window.show(); go("phoy"); } },
+      { label: "Buscar…", click: () => { D.window.show(); go("buscar"); setTimeout(() => $("#search-q")?.focus(), 50); } },
+      { label: "Actualizar", click: () => loadLocal() }] }).catch(() => {});
+}
+
+function gate(desktop, state) {
+  $("#root").innerHTML = `<div class="gate"><div class="eyebrow"><span class="dot"></span>Bóveda de ejemplo</div><h1 class="mega">SECOND BRAIN</h1>
+    <p>Esta app lee tu bóveda directamente de tu Mac, así que sólo funciona instalada desde la app de escritorio de Claude.</p>
+    <ul><li>Cerebro 3D con cada sección en su región</li><li>Tareas vencidas y de la semana</li><li>Pipeline de prospectos y clientes</li><li>Clientes nuevos con su primera operación</li><li>Inversión en Explee contra resultados en OGA</li><li>Zoom de cada número a sus registros y fichas</li></ul>
+    ${state === "available" ? `<div><button class="btn" id="install">Instalar como app</button></div>` : `<p class="stamp">Ábrela desde la app de escritorio de Claude para instalarla.</p>`}
+    <p class="stamp">Ningún dato de la bóveda vive en esta página.</p></div>`;
+  $("#install")?.addEventListener("click", () => desktop.install.request().catch(() => {}));
+}
+
+async function boot() {
+  const desktop = window.claude?.use ? await window.claude.use("desktop").catch(() => null) : null;
+  if (!desktop?.fs) {
+    const state = await desktop?.install?.state().catch(() => "unavailable");
+    return gate(desktop, state);
+  }
+  S.desktop = desktop;
+  desktop.app.dock.setIcon(drawIcon()).catch(() => {});
+  desktop.window.setOptions({ titleBarStyle: "hiddenInset", dragHeight: 36, width: 1360, height: 880, minWidth: 720, minHeight: 520 }).catch(() => {});
+  try {
+    const home = await desktop.os.homedir();
+    S.repo = `${home}/Projects/ExampleVault`;
+    if (!(await desktop.fs.exists(`${S.repo}/tools/brain-app/snapshot.py`))) {
+      S.error = `No encuentro tools/brain-app/snapshot.py en ${S.repo}. Haz git pull en esta máquina.`;
+      render(); return;
+    }
+  } catch (e) { S.error = e.message; render(); return; }
+  render();
+  desktop.globalShortcut?.register("Alt+Shift+B", () => { desktop.window.show(); go("buscar"); setTimeout(() => $("#search-q")?.focus(), 50); }).catch(() => {});
+  await loadLocal();
+  loadPipeline(); loadClientes(); loadExplee();
+  setInterval(() => { if (document.visibilityState === "visible") loadLocal(); }, 15 * 60 * 1000);
+  setInterval(loadPipeline, 60 * 60 * 1000);
+  setInterval(tickClock, 20000);
+}
+$("#root").innerHTML = `<div class="gate"><p><span class="spin"></span>Abriendo…</p></div>`;
+boot();
+})();
+</script>
